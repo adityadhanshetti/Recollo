@@ -1,0 +1,40 @@
+/* The gliding indicator is adapted from MicroKit's Glide Pill Tabs (MIT, Henrique Barone). See THIRD_PARTY_NOTICES.md. */
+.segmented {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  flex: none;
+  border-radius: 10px;
+  background: var(--color-raised);
+  padding: 4px;
+}
+
+.segmented__indicator {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / var(--count));
+  border-radius: 6px;
+  background: var(--color-card);
+  box-shadow: 0 0 0 1px var(--color-line);
+  transform: translateX(calc(var(--index) * 100%));
+  transition: transform 220ms var(--ease-settle);
+}
+
+.segmented__option {
+  position: relative;
+  border-radius: 6px;
+  padding: 4px 12px;
+  color: var(--color-soft);
+  text-align: center;
+  transition: color 150ms var(--ease-settle);
+}
+
+.segmented__option:hover,
+.segmented__option:has(:checked) {
+  color: var(--color-ink);
+}
+
+.segmented__option:has(:focus-visible) {
+  outline: 2px solid var(--color-moss);
+}

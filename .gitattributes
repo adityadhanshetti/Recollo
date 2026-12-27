@@ -1,0 +1,5 @@
+* text=auto
+# Migrations are checksummed by content, so their line endings must never change.
+*.sql text eol=lf
+*.png binary
+*.ico binary

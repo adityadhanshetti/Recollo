@@ -1,0 +1,37 @@
+/* Adapted from MicroKit's Squish Toggle Switch (MIT, Henrique Barone). See THIRD_PARTY_NOTICES.md. */
+.switch {
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--color-track);
+  padding: 4px;
+  transition: background-color 180ms var(--ease-settle);
+}
+
+.switch[aria-checked="true"] {
+  background: var(--color-moss);
+}
+
+.switch__thumb {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: #ffffff;
+  transition: transform 180ms var(--ease-settle);
+}
+
+.switch[aria-checked="true"] .switch__thumb {
+  background: var(--color-on-moss);
+  transform: translateX(16px);
+}
+
+/* The thumb widens toward the middle while pressed. */
+.switch:active .switch__thumb {
+  transform: scaleX(1.2);
+}
+
+.switch[aria-checked="true"]:active .switch__thumb {
+  transform: translateX(16px) scaleX(1.2);
+}

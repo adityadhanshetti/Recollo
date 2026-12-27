@@ -1,0 +1,64 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Recollo",
+  "version": "0.1.0",
+  "identifier": "app.recollo.desktop",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Recollo",
+        "width": 1040,
+        "height": 700,
+        "minWidth": 720,
+        "minHeight": 480,
+        "center": true,
+        "visible": false,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,msIdentityCore,msImplicitSignin,msOneAuthWAM,msForceOneAuthWAM,msPrimaryOSAccountInfoCache,msProactiveLogin,msLoadOneAuthInBackground,msSeamlessWebToBrowserSignIn --disable-background-networking --disable-component-update --disable-domain-reliability"
+      },
+      {
+        "label": "quick",
+        "title": "Recollo quick access",
+        "url": "quick.html",
+        "width": 640,
+        "height": 468,
+        "visible": false,
+        "decorations": false,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,msIdentityCore,msImplicitSignin,msOneAuthWAM,msForceOneAuthWAM,msPrimaryOSAccountInfoCache,msProactiveLogin,msLoadOneAuthInBackground,msSeamlessWebToBrowserSignIn --disable-background-networking --disable-component-update --disable-domain-reliability"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data: http://recollo.localhost; font-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "category": "Productivity",
+    "shortDescription": "Offline clipboard manager",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

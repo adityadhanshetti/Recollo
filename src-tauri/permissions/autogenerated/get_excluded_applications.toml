@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-excluded-applications"
+description = "Enables the get_excluded_applications command without any pre-configured scope."
+commands.allow = ["get_excluded_applications"]
+
+[[permission]]
+identifier = "deny-get-excluded-applications"
+description = "Denies the get_excluded_applications command without any pre-configured scope."
+commands.deny = ["get_excluded_applications"]

@@ -1,0 +1,31 @@
+/* Adapted from MicroKit's Hold to Delete Button (MIT, Henrique Barone). See THIRD_PARTY_NOTICES.md. */
+.hold-button {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  height: 36px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  padding: 0 16px;
+  color: var(--color-danger);
+  touch-action: none;
+}
+
+.hold-button:disabled {
+  color: var(--color-faint);
+}
+
+.hold-button__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-danger);
+  opacity: 0.16;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 180ms var(--ease-settle);
+}
+
+.hold-button[data-holding="true"] .hold-button__fill {
+  transform: scaleX(1);
+  transition: transform var(--hold-duration) linear;
+}

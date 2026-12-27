@@ -1,0 +1,18 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "quick-access",
+  "description": "The popup may read, pin, delete and paste history items. It cannot change settings or clear the history.",
+  "windows": [
+    "quick"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:webview:allow-set-webview-focus",
+    "allow-get-clipboard-history",
+    "allow-paste-clipboard-item",
+    "allow-close-quick-access",
+    "allow-set-item-pinned",
+    "allow-delete-clipboard-item"
+  ]
+}

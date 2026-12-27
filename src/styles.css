@@ -1,0 +1,129 @@
+@import "tailwindcss";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Rust sets the native window theme, and color-scheme follows it through light-dark(). */
+:root {
+  color-scheme: light dark;
+}
+
+@theme {
+  --color-*: initial;
+  --color-side: light-dark(#f4f4f3, #0f0f10);
+  --color-page: light-dark(#fafafa, #141415);
+  --color-card: light-dark(#ffffff, #19191b);
+  --color-raised: light-dark(#ebebe9, #232325);
+  --color-line: light-dark(rgb(35 35 33 / 0.09), rgb(237 237 237 / 0.08));
+  --color-ink: light-dark(#232321, #e6e6e4);
+  --color-soft: light-dark(#525250, #a1a1a6);
+  --color-faint: light-dark(#6b6b69, #8c8c92);
+  --color-moss: light-dark(#536b45, #a3b890);
+  --color-on-moss: light-dark(#ffffff, #171a14);
+  --color-danger: light-dark(#a63a3a, #e08c8c);
+  --color-track: light-dark(#c9c9c6, #3a3a3d);
+
+  --font-sans: "Instrument Sans Variable", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", Consolas, monospace;
+
+  --ease-*: initial;
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: var(--ease-settle);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    overflow: hidden;
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-size: 14px;
+    line-height: 20px;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-track) transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-moss);
+    outline-offset: 2px;
+  }
+}
+
+/* Muted syntax colors with at least 4.5 to 1 contrast on the page in both themes. */
+.code {
+  color: var(--color-ink);
+}
+
+.code .hljs-comment,
+.code .hljs-quote,
+.code .hljs-meta {
+  color: var(--color-faint);
+}
+
+.code .hljs-keyword,
+.code .hljs-selector-tag,
+.code .hljs-built_in,
+.code .hljs-tag,
+.code .hljs-name {
+  color: light-dark(#7a4b66, #cfa5bd);
+}
+
+.code .hljs-string,
+.code .hljs-regexp,
+.code .hljs-addition {
+  color: var(--color-moss);
+}
+
+.code .hljs-number,
+.code .hljs-literal,
+.code .hljs-symbol,
+.code .hljs-variable {
+  color: light-dark(#8a5524, #d9b184);
+}
+
+.code .hljs-title,
+.code .hljs-attr,
+.code .hljs-attribute,
+.code .hljs-type,
+.code .hljs-property {
+  color: light-dark(#37617f, #9dbdd3);
+}
+
+/* Makes transparent parts of an image visible. */
+.checkered {
+  background: repeating-conic-gradient(var(--color-raised) 0 25%, var(--color-card) 0 50%) 0 0 / 16px 16px;
+}
+
+/* One short rise when a section opens. */
+.section-enter {
+  animation: section-enter 300ms var(--ease-settle);
+}
+
+@keyframes section-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-enter {
+    animation: none;
+  }
+
+  *,
+  ::before,
+  ::after {
+    transition-duration: 0s !important;
+  }
+}

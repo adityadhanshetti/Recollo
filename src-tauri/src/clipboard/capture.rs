@@ -1,0 +1,218 @@
+use sha2::{Digest, Sha256};
+
+use std::sync::Arc;
+
+use super::{image, CopiedImage, Snapshot};
+use crate::{
+    capture_policy,
+    classification::classify,
+    entitlements::Features,
+    error::{AppError, AppResult},
+    retention::HistoryCleanup,
+    settings::SettingsService,
+    storage::{hex, Category, ClipboardRepository, Content, NewItem, SavedItem},
+};
+
+/// Turns clipboard snapshots into history entries.
+#[derive(Clone)]
+pub struct CaptureService {
+    repository: ClipboardRepository,
+    cleanup: HistoryCleanup,
+    settings: Arc<SettingsService>,
+    features: Features,
+}
+
+/// What storing one snapshot changed.
+pub struct Captured {
+    pub item: SavedItem,
+    pub removed: u64,
+}
+
+impl CaptureService {
+    pub fn new(
+        repository: ClipboardRepository,
+        cleanup: HistoryCleanup,
+        settings: Arc<SettingsService>,
+        features: Features,
+    ) -> Self {
+        Self { repository, cleanup, settings, features }
+    }
+
+    pub async fn clean_up(&self) -> AppResult<u64> {
+        self.cleanup.run(&self.settings.current()).await
+    }
+
+    /// Returns `None` when the snapshot holds nothing worth keeping.
+    pub async fn process(&self, snapshot: Snapshot) -> AppResult<Option<Captured>> {
+        let settings = self.settings.current();
+        let item = if !snapshot.files.is_empty() {
+            Some(file_item(&snapshot.files))
+        } else if let Some(image) = snapshot.image {
+            // Decoding keeps a processor core busy, which must not happen on the async threads.
+            let work = tauri::async_runtime::spawn_blocking(move || image_item(&image));
+            Some(work.await.map_err(|_| AppError::UnreadableImage)??)
+        } else {
+            snapshot
+                .text
+                .filter(|text| !text.trim().is_empty())
+                .filter(|text| !(settings.skip_known_keys && capture_policy::looks_like_known_key(text)))
+                .map(|text| text_item(text, snapshot.html))
+        };
+        let Some(mut item) = item else {
+            return Ok(None);
+        };
+        item.source_application = snapshot.source_application;
+        if !self.repository.exists(&item.content_hash).await? {
+            let overview = self.repository.overview().await?;
+            if self.features.is_over(overview.removable, overview.removable_images) {
+                return Ok(None);
+            }
+        }
+        let item = self.repository.save(&item).await?;
+        let mut removed = 0;
+        if item.created {
+            removed = self.cleanup.run(&settings).await? + self.cleanup.make_room(&self.features).await?;
+        }
+        Ok(Some(Captured { item, removed }))
+    }
+}
+
+pub fn text_item(text: String, html: Option<String>) -> NewItem {
+    let class = classify(&text);
+    NewItem {
+        category: class.category,
+        content_hash: text_hash(&text),
+        language: class.language.map(str::to_owned),
+        source_application: None,
+        searchable_text: text.clone(),
+        contents: [Some(Content::Text(text)), html.map(Content::Html)].into_iter().flatten().collect(),
+    }
+}
+
+fn file_item(paths: &[String]) -> NewItem {
+    let list = paths.join("\n");
+    NewItem {
+        category: Category::File,
+        content_hash: content_hash("files", &[list.as_bytes()]),
+        language: None,
+        source_application: None,
+        searchable_text: list.clone(),
+        contents: vec![Content::Files(list)],
+    }
+}
+
+/// The hash covers the pixels, so the same picture is one item however a program encoded it.
+fn image_item(copied: &CopiedImage) -> AppResult<NewItem> {
+    let pixels = image::decode(&copied.bytes, copied.encoding)?;
+    let (width, height) = pixels.dimensions();
+    let mut contents = vec![Content::Image(image::encode_png(&pixels)?)];
+    if let Some(small) = image::thumbnail(&pixels) {
+        contents.push(Content::Thumbnail(image::encode_png(&small)?));
+    }
+    Ok(NewItem {
+        category: Category::Image,
+        content_hash: content_hash("image", &[&width.to_le_bytes(), &height.to_le_bytes(), pixels.as_raw()]),
+        language: None,
+        source_application: None,
+        searchable_text: format!("Image {width} × {height}"),
+        contents,
+    })
+}
+
+/// Line endings do not make text a different item: programs convert them freely.
+pub fn text_hash(text: &str) -> String {
+    content_hash("text", &[text.replace("\r\n", "\n").as_bytes()])
+}
+
+fn content_hash(kind: &str, parts: &[&[u8]]) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(kind.as_bytes());
+    hasher.update([0]);
+    parts.iter().for_each(|part| hasher.update(part));
+    hex(&hasher.finalize())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{super::ImageEncoding, *};
+    use crate::storage::{AssetStore, HistoryQuery, Section};
+
+    fn copied(text: &str) -> Snapshot {
+        Snapshot { text: Some(text.into()), ..Default::default() }
+    }
+
+    async fn service(dir: &tempfile::TempDir) -> (CaptureService, ClipboardRepository, sqlx::SqlitePool) {
+        let pool = crate::storage::open(dir.path()).await.unwrap();
+        let assets = AssetStore::new(dir.path().into(), pool.clone());
+        let repository = ClipboardRepository::new(pool.clone(), assets.clone());
+        let settings = Arc::new(SettingsService::load(pool.clone()).await.unwrap());
+        let cleanup = HistoryCleanup::new(pool.clone(), assets);
+        (CaptureService::new(repository.clone(), cleanup, settings, Features::current()), repository, pool)
+    }
+
+    #[tokio::test]
+    async fn one_picture_in_two_encodings_is_one_item_and_leaves_no_files_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        let (capture, repository, pool) = service(&dir).await;
+        let pixels = ::image::RgbaImage::from_fn(900, 500, |x, y| ::image::Rgba([x as u8, y as u8, 9, 255]));
+        let png = image::encode_png(&pixels).unwrap();
+        let copied = |bytes, encoding| Snapshot {
+            image: Some(CopiedImage { bytes, encoding, memory: None }),
+            ..Default::default()
+        };
+        let first = capture.process(copied(png.clone(), ImageEncoding::Png)).await.unwrap().unwrap().item;
+        let dib = image::encode_dib(&pixels);
+        let again = capture.process(copied(dib, ImageEncoding::Dib)).await.unwrap().unwrap().item;
+        assert_eq!((again.id, again.created), (first.id, false));
+
+        let restored = repository.payload(first.id).await.unwrap().png.unwrap();
+        assert_eq!(image::decode(&restored, ImageEncoding::Png).unwrap(), pixels);
+        let small = repository.image(first.id, true).await.unwrap();
+        assert_eq!(image::decode(&small, ImageEncoding::Png).unwrap().width(), 320);
+        assert!(capture.process(copied(vec![1, 2, 3], ImageEncoding::Png)).await.is_err());
+
+        repository.delete(first.id).await.unwrap();
+        let files = std::fs::read_dir(dir.path().join("assets")).unwrap().flatten();
+        assert_eq!(files.map(|folder| std::fs::read_dir(folder.path()).unwrap().count()).sum::<usize>(), 0);
+        pool.close().await;
+    }
+
+    #[tokio::test]
+    async fn file_lists_keep_their_order_and_report_missing_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let (capture, repository, pool) = service(&dir).await;
+        let present = dir.path().join("recollo.db").display().to_string();
+        let files = vec![r"C:\definitely\gone.pdf".to_owned(), present];
+        let snapshot = Snapshot { files: files.clone(), ..Default::default() };
+        let id = capture.process(snapshot).await.unwrap().unwrap().item.id;
+        assert_eq!(repository.payload(id).await.unwrap().files, files);
+        let detail = repository.get(id).await.unwrap();
+        let states: Vec<_> = detail.files.iter().map(|file| file.byte_size.is_some()).collect();
+        assert_eq!((states, detail.file_count), (vec![false, true], 2));
+        pool.close().await;
+    }
+
+    #[tokio::test]
+    async fn duplicates_update_one_entry_and_blank_text_is_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        let (capture, repository, pool) = service(&dir).await;
+
+        let original = "  first\r\n\tline  ";
+        let first = capture.process(copied(original)).await.unwrap().unwrap().item;
+        capture.process(copied("second")).await.unwrap();
+        let again = capture.process(copied("  first\n\tline  ")).await.unwrap().unwrap().item;
+        assert!(first.created && !again.created);
+        assert_eq!(first.id, again.id);
+        assert!(capture.process(copied(" \r\n ")).await.unwrap().is_none());
+        assert!(capture.process(copied("AKIAIOSFODNN7EXAMPLE")).await.unwrap().is_none());
+        assert!(capture.process(Snapshot::default()).await.unwrap().is_none());
+
+        let page =
+            repository.list(&HistoryQuery { section: Section::All, ..Default::default() }).await.unwrap();
+        assert_eq!(page.items.len(), 2);
+        assert_eq!((page.items[0].id, page.items[0].copy_count), (first.id, 2));
+        // The text comes back exactly as it was first copied.
+        assert_eq!(repository.payload(first.id).await.unwrap().text.as_deref(), Some(original));
+        pool.close().await;
+    }
+}

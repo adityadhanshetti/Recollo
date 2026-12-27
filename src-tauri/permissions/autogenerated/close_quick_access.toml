@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-close-quick-access"
+description = "Enables the close_quick_access command without any pre-configured scope."
+commands.allow = ["close_quick_access"]
+
+[[permission]]
+identifier = "deny-close-quick-access"
+description = "Denies the close_quick_access command without any pre-configured scope."
+commands.deny = ["close_quick_access"]
