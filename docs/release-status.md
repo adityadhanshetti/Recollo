@@ -4,7 +4,8 @@ Measured on 28 December 2026 with version 0.1.0 on one Windows 11 computer (buil
 
 ## Automated checks, all passing
 
-43 Rust tests, 23 interface tests, and the scripts in `tests/windows` on the real program.
+Version 0.1.1: 47 Rust tests, 23 interface tests, and `engine.py` and `media.py` on the real program. The other scripts in
+`tests/windows` last ran on version 0.1.0.
 
 ## Performance
 

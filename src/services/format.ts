@@ -81,10 +81,10 @@ export function fileSize(bytes: number): string {
 const excerptLength = 400;
 
 /** One line for a row. Code keeps going past its first line, which is often only a bracket. */
-export function rowText(item: Pick<ItemSummary, "category" | "excerpt">): string {
+export function rowText(item: Pick<ItemSummary, "category" | "excerpt" | "hasFiles">): string {
   const text = item.excerpt.trim();
   const lines = text.split(/\r?\n/);
-  if (item.category === "file") {
+  if (item.hasFiles) {
     const others = item.excerpt.length < excerptLength ? `${lines.length - 1} more` : "others";
     return fileName(lines[0]) + (lines.length > 1 ? ` and ${others}` : "");
   }

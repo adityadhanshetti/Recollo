@@ -2,6 +2,7 @@ mod access;
 mod capture;
 mod files;
 mod image;
+mod image_files;
 mod listener;
 mod reader;
 mod source;

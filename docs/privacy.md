@@ -10,11 +10,14 @@ Everything is in `%LOCALAPPDATA%\app.recollo.desktop`:
 | Item | Content |
 | --- | --- |
 | `recollo.db` | History, collections, settings and excluded programs |
-| `assets` | Copied images and their thumbnails, as PNG files |
+| `assets` | Copied images, their thumbnails and previews of picture files, as PNG files |
 | `EBWebView` | Working files of WebView2, which draws the window |
 
 For copied files, Recollo stores only the path. It checks whether local files still exist when you select the item. It
 does not check network locations, because that would contact another computer.
+
+For copied picture files, Recollo also stores a small preview of the first one it can read. It does not read pictures on
+network drives or files that OneDrive has not downloaded.
 
 ## What is not stored
 

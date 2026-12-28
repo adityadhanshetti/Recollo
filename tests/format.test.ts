@@ -2,10 +2,11 @@ import { expect, test } from "vitest";
 import { applicationName, copiedAt, fileSize, linkHost, rowText } from "../src/services/format";
 
 test("rows show the most telling line", () => {
-  expect(rowText({ category: "file", excerpt: "C:\\a\\b.pdf" })).toBe("b.pdf");
-  expect(rowText({ category: "file", excerpt: "C:\\a\\\nD:\\c.txt\nD:\\d.txt" })).toBe("a and 2 more");
-  expect(rowText({ category: "code", excerpt: '{\n  "a": 1\n}' })).toBe('{ "a": 1 }');
-  expect(rowText({ category: "text", excerpt: "\n\n  first\nsecond" })).toBe("first");
+  expect(rowText({ hasFiles: true, category: "file", excerpt: "C:\\a\\b.pdf" })).toBe("b.pdf");
+  expect(rowText({ hasFiles: true, category: "file", excerpt: "C:\\a\\\nD:\\c.txt\nD:\\d.txt" })).toBe("a and 2 more");
+  expect(rowText({ hasFiles: true, category: "image", excerpt: "C:\\a\\photo.jpg" })).toBe("photo.jpg");
+  expect(rowText({ hasFiles: false, category: "code", excerpt: '{\n  "a": 1\n}' })).toBe('{ "a": 1 }');
+  expect(rowText({ hasFiles: false, category: "text", excerpt: "\n\n  first\nsecond" })).toBe("first");
 });
 
 test("labels", () => {

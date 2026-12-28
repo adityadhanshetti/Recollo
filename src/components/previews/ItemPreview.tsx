@@ -1,5 +1,5 @@
 import { Check, Copy, File, FileX, Folder, Trash2 } from "lucide-react";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { imageUrl } from "../../services/backend";
 import { applicationName, copiedAt, fileName, fileSize, fullTime, languageName } from "../../services/format";
 import type { ItemDetail } from "../../types";
@@ -36,7 +36,7 @@ export function ItemPreview({ item, isCopied, onCopy, onTogglePin, onDelete }: I
           </time>
         </Fact>
         {item.copyCount > 1 && <Fact name="Copied">{`${item.copyCount} times`}</Fact>}
-        {item.category === "image" && <Fact name="Size">{item.excerpt.replace("Image ", "")}</Fact>}
+        {item.category === "image" && !item.hasFiles && <Fact name="Size">{item.excerpt.replace("Image ", "")}</Fact>}
         {item.text !== null && <Fact name="Length">{`${item.characterCount.toLocaleString()} characters`}</Fact>}
       </dl>
       <div className="flex items-center gap-2 border-t border-line p-4">
@@ -82,6 +82,14 @@ function Content({ item }: { item: ItemDetail }) {
       </>
     );
   }
+  if (item.hasFiles) {
+    return (
+      <>
+        {item.category === "image" && <PictureOfFile key={item.id} item={item} />}
+        <FileList item={item} />
+      </>
+    );
+  }
   if (item.category === "image") {
     return (
       <img
@@ -92,7 +100,6 @@ function Content({ item }: { item: ItemDetail }) {
       />
     );
   }
-  if (item.category === "file") return <FileList item={item} />;
   if (item.category === "link") {
     return (
       <>
@@ -107,6 +114,21 @@ function Content({ item }: { item: ItemDetail }) {
     );
   }
   return <p className="break-words whitespace-pre-wrap">{text}</p>;
+}
+
+/** The first readable picture of the copy. Missing when Recollo could not read any. */
+function PictureOfFile({ item }: { item: ItemDetail }) {
+  const [hasFailed, setHasFailed] = useState(false);
+  if (hasFailed) return null;
+  return (
+    <img
+      src={imageUrl(item, "image")}
+      alt=""
+      draggable={false}
+      onError={() => setHasFailed(true)}
+      className="checkered mx-auto mb-6 max-h-80 max-w-full rounded-lg border border-line object-contain"
+    />
+  );
 }
 
 const availabilityNotes = { missing: "Moved or deleted", network: "Network location, not checked" };

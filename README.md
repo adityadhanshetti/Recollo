@@ -10,7 +10,7 @@ An offline clipboard manager for Windows 10 and 11, built with Tauri 2, Rust, Re
 
 ## Install
 
-Run `Recollo_0.1.0_x64-setup.exe`. It needs no admin rights. The file is not code signed, so Windows SmartScreen may
+Run `Recollo_0.1.1_x64-setup.exe`. It needs no admin rights. The file is not code signed, so Windows SmartScreen may
 warn about it. Windows 11 includes the WebView2 Runtime that Recollo draws its window with. On a Windows 10 computer
 without it, the installer downloads it from Microsoft, which is the only step that needs the internet.
 

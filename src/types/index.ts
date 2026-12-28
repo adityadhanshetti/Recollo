@@ -75,6 +75,8 @@ export interface ItemSummary {
   lastCopiedAt: number;
   copyCount: number;
   isPinned: boolean;
+  /** Copied as files. Pictures can be either files or image data. */
+  hasFiles: boolean;
 }
 
 export interface HistoryPage {

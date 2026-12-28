@@ -1,7 +1,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
-use sqlx::{QueryBuilder, Sqlite, SqlitePool};
+use sqlx::{QueryBuilder, Sqlite, SqliteConnection, SqlitePool};
 
 use super::{
     asset_store::AssetStore,
@@ -122,6 +122,8 @@ pub struct ItemSummary {
     pub last_copied_at: i64,
     pub copy_count: i64,
     pub is_pinned: bool,
+    /// Copied as files. Pictures can be either files or image data.
+    pub has_files: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -171,7 +173,9 @@ pub struct ClipboardRepository {
 }
 
 const SUMMARY_COLUMNS: &str = "items.id, items.primary_category AS category, items.detected_language AS language, \
-     items.source_application, items.first_copied_at, items.last_copied_at, items.copy_count, items.is_pinned";
+     items.source_application, items.first_copied_at, items.last_copied_at, items.copy_count, items.is_pinned, \
+     EXISTS (SELECT 1 FROM clipboard_formats AS formats WHERE formats.clipboard_item_id = items.id \
+     AND formats.format_type = 'files') AS has_files";
 
 impl ClipboardRepository {
     pub fn new(pool: SqlitePool, assets: AssetStore) -> Self {
@@ -206,7 +210,21 @@ impl ClipboardRepository {
         .await?;
 
         let created = copy_count == 1;
-        for content in item.contents.iter().filter(|_| created) {
+        if created {
+            self.add_contents(&mut transaction, id, &item.contents, now).await?;
+        }
+        transaction.commit().await?;
+        Ok(SavedItem { id, created })
+    }
+
+    async fn add_contents(
+        &self,
+        connection: &mut SqliteConnection,
+        id: i64,
+        contents: &[Content],
+        now: i64,
+    ) -> AppResult<()> {
+        for content in contents {
             let (format, text, png) = match content {
                 Content::Text(text) => ("text", Some(text), None),
                 Content::Html(html) => ("html", Some(html), None),
@@ -227,7 +245,7 @@ impl ClipboardRepository {
                 .bind(file.byte_size)
                 .bind(file.content_hash)
                 .bind(now)
-                .fetch_optional(&mut *transaction)
+                .fetch_optional(&mut *connection)
                 .await?;
             }
             sqlx::query(
@@ -238,11 +256,41 @@ impl ClipboardRepository {
             .bind(format)
             .bind(text)
             .bind(asset_id)
-            .execute(&mut *transaction)
+            .execute(&mut *connection)
             .await?;
         }
+        Ok(())
+    }
+
+    /// Items listed under Files with their paths, newest first.
+    pub async fn file_lists(&self) -> AppResult<Vec<(i64, String)>> {
+        let lists = sqlx::query_as(
+            "SELECT items.id, formats.text_payload FROM clipboard_items AS items
+             JOIN clipboard_formats AS formats ON formats.clipboard_item_id = items.id
+             WHERE items.primary_category = 'file' AND formats.format_type = 'files'
+             ORDER BY items.last_copied_at DESC, items.id DESC",
+        )
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(lists)
+    }
+
+    /// Lists an item under Images and adds its previews.
+    pub async fn turn_into_image(&self, id: i64, previews: &[Content]) -> AppResult<()> {
+        let _assets = self.assets.lock().await;
+        let mut transaction = self.pool.begin().await?;
+        let changed = sqlx::query(
+            "UPDATE clipboard_items SET primary_category = 'image' WHERE id = ? AND primary_category = 'file'",
+        )
+        .bind(id)
+        .execute(&mut *transaction)
+        .await?;
+        // The item may have been deleted in the meantime.
+        if changed.rows_affected() > 0 {
+            self.add_contents(&mut transaction, id, previews, now()).await?;
+        }
         transaction.commit().await?;
-        Ok(SavedItem { id, created })
+        Ok(())
     }
 
     pub async fn list(&self, query: &HistoryQuery) -> AppResult<HistoryPage> {

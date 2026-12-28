@@ -23,6 +23,7 @@ export function makeItem(id: number, changes: Partial<ItemSummary> = {}): ItemSu
     lastCopiedAt: id,
     copyCount: 1,
     isPinned: false,
+    hasFiles: false,
     ...changes,
   };
 }

@@ -14,6 +14,8 @@ use crate::error::{AppError, AppResult};
 const MAX_SIDE: u32 = 20_000;
 const MAX_DECODED_BYTES: u64 = 512 * 1024 * 1024;
 const THUMBNAIL_SIDE: u32 = 320;
+/// Enough for the preview pane. The original stays in its file.
+const PREVIEW_SIDE: u32 = 960;
 const DIB_HEADER: u32 = 40;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,15 +41,19 @@ pub fn decode(bytes: &[u8], encoding: ImageEncoding) -> AppResult<RgbaImage> {
 }
 
 fn read(mut decoder: impl ImageDecoder) -> AppResult<RgbaImage> {
-    let mut limits = Limits::default();
-    limits.max_image_width = Some(MAX_SIDE);
-    limits.max_image_height = Some(MAX_SIDE);
-    limits.max_alloc = Some(MAX_DECODED_BYTES);
-    decoder.set_limits(limits).map_err(unreadable)?;
+    decoder.set_limits(limits()).map_err(unreadable)?;
     if decoder.total_bytes() > MAX_DECODED_BYTES {
         return Err(AppError::UnreadableImage);
     }
     Ok(DynamicImage::from_decoder(decoder).map_err(unreadable)?.into_rgba8())
+}
+
+pub fn limits() -> Limits {
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(MAX_SIDE);
+    limits.max_image_height = Some(MAX_SIDE);
+    limits.max_alloc = Some(MAX_DECODED_BYTES);
+    limits
 }
 
 pub fn encode_png(image: &RgbaImage) -> AppResult<Vec<u8>> {
@@ -60,11 +66,20 @@ pub fn encode_png(image: &RgbaImage) -> AppResult<Vec<u8>> {
 
 /// A small copy for lists, or `None` when the image is small already.
 pub fn thumbnail(image: &RgbaImage) -> Option<RgbaImage> {
+    shrink(image, THUMBNAIL_SIDE)
+}
+
+/// A copy for the preview pane, or `None` when the image is small already.
+pub fn preview(image: &RgbaImage) -> Option<RgbaImage> {
+    shrink(image, PREVIEW_SIDE)
+}
+
+fn shrink(image: &RgbaImage, longest_side: u32) -> Option<RgbaImage> {
     let longest = image.width().max(image.height());
-    if longest <= THUMBNAIL_SIDE {
+    if longest <= longest_side {
         return None;
     }
-    let scaled = |side: u32| (u64::from(side) * u64::from(THUMBNAIL_SIDE) / u64::from(longest)).max(1) as u32;
+    let scaled = |side: u32| (u64::from(side) * u64::from(longest_side) / u64::from(longest)).max(1) as u32;
     Some(image::imageops::thumbnail(image, scaled(image.width()), scaled(image.height())))
 }
 

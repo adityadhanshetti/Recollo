@@ -2,6 +2,7 @@ mod asset_store;
 mod clipboard_repository;
 mod collection_repository;
 mod file_reference;
+pub use file_reference::is_remote;
 
 pub use asset_store::AssetStore;
 pub use collection_repository::{Collection, CollectionRepository};

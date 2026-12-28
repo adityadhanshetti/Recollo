@@ -2,7 +2,7 @@ use sha2::{Digest, Sha256};
 
 use std::sync::Arc;
 
-use super::{image, CopiedImage, Snapshot};
+use super::{image, image_files, CopiedImage, Snapshot};
 use crate::{
     capture_policy,
     classification::classify,
@@ -42,11 +42,34 @@ impl CaptureService {
         self.cleanup.run(&self.settings.current()).await
     }
 
+    /// Moves picture files that older versions listed under Files. Returns how many moved.
+    pub async fn move_image_files(&self) -> AppResult<usize> {
+        let mut moved = 0;
+        for (id, list) in self.repository.file_lists().await? {
+            let paths: Vec<String> = list.lines().map(str::to_owned).collect();
+            if !image_files::are_all_images(&paths) {
+                continue;
+            }
+            // Going over the limit of the edition would stop new copies from being saved.
+            let images = self.repository.overview().await?.removable_images;
+            if self.features.images.is_some_and(|limit| images >= i64::from(limit)) {
+                break;
+            }
+            let work = tauri::async_runtime::spawn_blocking(move || picture_previews(&paths));
+            let previews = work.await.map_err(|_| AppError::UnreadableImage)??;
+            self.repository.turn_into_image(id, &previews).await?;
+            moved += 1;
+        }
+        Ok(moved)
+    }
+
     /// Returns `None` when the snapshot holds nothing worth keeping.
     pub async fn process(&self, snapshot: Snapshot) -> AppResult<Option<Captured>> {
         let settings = self.settings.current();
         let item = if !snapshot.files.is_empty() {
-            Some(file_item(&snapshot.files))
+            // Pictures are read and scaled for their preview, which must not happen on the async threads.
+            let work = tauri::async_runtime::spawn_blocking(move || file_item(&snapshot.files));
+            Some(work.await.map_err(|_| AppError::UnreadableImage)??)
         } else if let Some(image) = snapshot.image {
             // Decoding keeps a processor core busy, which must not happen on the async threads.
             let work = tauri::async_runtime::spawn_blocking(move || image_item(&image));
@@ -89,16 +112,35 @@ pub fn text_item(text: String, html: Option<String>) -> NewItem {
     }
 }
 
-fn file_item(paths: &[String]) -> NewItem {
+fn file_item(paths: &[String]) -> AppResult<NewItem> {
     let list = paths.join("\n");
-    NewItem {
-        category: Category::File,
+    let is_image = image_files::are_all_images(paths);
+    let mut contents = vec![Content::Files(list.clone())];
+    if is_image {
+        contents.extend(picture_previews(paths)?);
+    }
+    Ok(NewItem {
+        category: if is_image { Category::Image } else { Category::File },
         content_hash: content_hash("files", &[list.as_bytes()]),
         language: None,
         source_application: None,
-        searchable_text: list.clone(),
-        contents: vec![Content::Files(list)],
+        searchable_text: list,
+        contents,
+    })
+}
+
+/// Pictures of the first file that can be read, or nothing.
+fn picture_previews(paths: &[String]) -> AppResult<Vec<Content>> {
+    const TRIED: usize = 5;
+    let Some(pixels) = paths.iter().take(TRIED).find_map(|path| image_files::read(path)) else {
+        return Ok(Vec::new());
+    };
+    let preview = image::preview(&pixels).unwrap_or(pixels);
+    let mut contents = vec![Content::Image(image::encode_png(&preview)?)];
+    if let Some(small) = image::thumbnail(&preview) {
+        contents.push(Content::Thumbnail(image::encode_png(&small)?));
     }
+    Ok(contents)
 }
 
 /// The hash covers the pixels, so the same picture is one item however a program encoded it.
@@ -189,6 +231,57 @@ mod tests {
         let detail = repository.get(id).await.unwrap();
         let states: Vec<_> = detail.files.iter().map(|file| file.byte_size.is_some()).collect();
         assert_eq!((states, detail.file_count), (vec![false, true], 2));
+        pool.close().await;
+    }
+
+    #[tokio::test]
+    async fn picture_files_are_images_that_paste_as_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let (capture, repository, pool) = service(&dir).await;
+        let photo = dir.path().join("photo.JPG");
+        let pixels = ::image::RgbImage::from_fn(1200, 600, |x, y| ::image::Rgb([x as u8, y as u8, 9]));
+        pixels.save(&photo).unwrap();
+        let gone = r"C:\definitely\gone.png".to_owned();
+        for (files, has_preview) in
+            [(vec![photo.display().to_string(), gone.clone()], true), (vec![gone.clone()], false)]
+        {
+            let snapshot = Snapshot { files: files.clone(), ..Default::default() };
+            let id = capture.process(snapshot).await.unwrap().unwrap().item.id;
+            let detail = repository.get(id).await.unwrap();
+            assert_eq!((detail.summary.category, detail.summary.has_files), (Category::Image, true));
+            let payload = repository.payload(id).await.unwrap();
+            assert!(payload.files == files && payload.png.is_none());
+            for (thumbnail, width) in [(false, 960), (true, 320)] {
+                let stored = repository.image(id, thumbnail).await.ok();
+                let stored = stored.map(|png| image::decode(&png, ImageEncoding::Png).unwrap().width());
+                assert_eq!(stored, has_preview.then_some(width));
+            }
+        }
+        assert!(photo.exists());
+        pool.close().await;
+    }
+
+    #[tokio::test]
+    async fn older_picture_files_move_to_images_up_to_the_limit() {
+        let dir = tempfile::tempdir().unwrap();
+        let (mut capture, repository, pool) = service(&dir).await;
+        capture.features.images = Some(2);
+        for name in ["a.png", "b.png", "c.png", "d.pdf"] {
+            let list = format!(r"C:\gone\{name}");
+            let item = NewItem {
+                category: Category::File,
+                content_hash: name.into(),
+                language: None,
+                source_application: None,
+                searchable_text: list.clone(),
+                contents: vec![Content::Files(list)],
+            };
+            repository.save(&item).await.unwrap();
+        }
+        assert_eq!(capture.move_image_files().await.unwrap(), 2);
+        assert_eq!(capture.move_image_files().await.unwrap(), 0);
+        let overview = repository.overview().await.unwrap();
+        assert_eq!((overview.images, overview.files), (2, 2));
         pool.close().await;
     }
 

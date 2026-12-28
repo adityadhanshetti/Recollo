@@ -106,6 +106,9 @@ impl AppState {
 }
 
 async fn capture_worker(app: AppHandle, capture: CaptureService, mut snapshots: mpsc::Receiver<Snapshot>) {
+    if capture.move_image_files().await.is_ok_and(|moved| moved > 0) {
+        events::item_deleted(&app, None);
+    }
     // Items also grow too old while nothing is copied.
     let mut hourly = tokio::time::interval(Duration::from_secs(60 * 60));
     loop {

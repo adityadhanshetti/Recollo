@@ -32,6 +32,8 @@ Windows clipboard -> listener -> reader -> capture policy -> bounded queue
 - A thread with a hidden window receives `WM_CLIPBOARDUPDATE`. Nothing polls.
 - Opening a busy clipboard is tried 10 times within 450 ms. Then that copy is skipped.
 - Files win over text, and text over images, because Windows programs often add the weaker forms of the same copy.
+- A copy that holds only picture files is an image with a preview. It still pastes as files. A mixed copy is a file
+  item. Picture files that version 0.1.0 listed under Files move to Images at the next start.
 - Duplicates are found by a hash. For text it ignores the kind of line ending. For images it covers the pixels, so one
   picture is one item however it was encoded.
 - Recollo marks its own writes with a private format and skips them.

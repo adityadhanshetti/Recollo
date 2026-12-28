@@ -43,7 +43,8 @@ pub fn describe(path: String) -> FileReference {
     }
 }
 
-fn is_remote(path: &Path) -> bool {
+/// Whether reading this path would contact another computer.
+pub fn is_remote(path: &Path) -> bool {
     match path.components().next() {
         Some(Component::Prefix(prefix)) => match prefix.kind() {
             Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => {
