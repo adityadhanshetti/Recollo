@@ -56,6 +56,17 @@ Windows clipboard -> listener -> reader -> capture policy -> bounded queue
 Empty columns are hidden. The list or grid choice and the History column are kept in the page's local storage, which
 holds nothing that was copied.
 
+## Logo
+
+The logo is a magpie, a bird known for collecting, with a copied slip in its beak. `icons/source.svg` is the drawing and
+`icons/source-small.svg` a bolder cut for 32 pixels and less. The paper clip in the interface only marks pinned items.
+
+## Glass
+
+Windows blurs what is behind both windows (`DWMWA_SYSTEMBACKDROP_TYPE`), and the page tints it with translucent colors.
+Where Windows refuses, `window` puts a solid color behind the page. `tests/contrast.test.ts` checks that text keeps a
+contrast of 4.5 to 1 over the worst backdrop.
+
 ## Popup
 
 - It is a page of its own that stays loaded and hidden, so opening it only shows a window.

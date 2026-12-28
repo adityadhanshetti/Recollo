@@ -16,5 +16,10 @@ export default defineConfig({
     // The popup is its own page, so it never loads the dashboard.
     rollupOptions: { input: ["index.html", "quick.html"] },
   },
-  test: { environment: "jsdom", include: ["tests/**/*.test.{ts,tsx}"] },
+  test: {
+    environment: "jsdom",
+    include: ["tests/**/*.test.{ts,tsx}"],
+    // Lets a test read the stylesheet.
+    css: true,
+  },
 });

@@ -3,9 +3,13 @@ use tauri::{
     Window, WindowEvent,
 };
 
-use windows::Win32::UI::{
-    Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON},
-    WindowsAndMessaging::GetForegroundWindow,
+use windows::Win32::{
+    Foundation::HWND,
+    Graphics::Dwm::{DwmSetWindowAttribute, DWMSBT_TRANSIENTWINDOW, DWMWA_SYSTEMBACKDROP_TYPE},
+    UI::{
+        Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON},
+        WindowsAndMessaging::GetForegroundWindow,
+    },
 };
 
 use crate::{
@@ -37,14 +41,29 @@ pub fn apply_theme(app: &AppHandle, theme: Theme) -> AppResult<()> {
             Theme::Light => Some(tauri::Theme::Light),
             Theme::Dark => Some(tauri::Theme::Dark),
         })?;
-        // Matches the page background, so nothing flashes before the first paint.
+        // The page is translucent. Without glass it needs a solid color behind it.
         let background = match window.theme()? {
+            _ if has_glass(&window) => Color(0, 0, 0, 0),
             tauri::Theme::Dark => Color(20, 20, 21, 255),
             _ => Color(250, 250, 250, 255),
         };
         window.set_background_color(Some(background))?;
     }
     Ok(())
+}
+
+/// Asks Windows to blur what is behind the window. Windows 10 and early Windows 11 refuse.
+fn has_glass(window: &WebviewWindow) -> bool {
+    let backdrop = DWMSBT_TRANSIENTWINDOW;
+    window.hwnd().is_ok_and(|hwnd| unsafe {
+        DwmSetWindowAttribute(
+            HWND(hwnd.0),
+            DWMWA_SYSTEMBACKDROP_TYPE,
+            (&raw const backdrop).cast(),
+            size_of_val(&backdrop) as u32,
+        )
+        .is_ok()
+    })
 }
 
 /// Opens the popup on the monitor in use, or closes it when it is already open.

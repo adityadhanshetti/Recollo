@@ -88,7 +88,7 @@ export function QuickAccess() {
 
   return (
     <main
-      className="relative flex h-full flex-col bg-page"
+      className="relative flex h-full flex-col"
       onKeyDown={handleKey}
       onKeyUp={(event) => {
         if (event.key !== "Alt") return;

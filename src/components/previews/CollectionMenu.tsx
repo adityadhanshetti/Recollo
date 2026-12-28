@@ -49,7 +49,7 @@ export function CollectionMenu({ item }: { item: ItemDetail }) {
         <FolderPlus size={16} strokeWidth={1.5} />
       </button>
       {isOpen && (
-        <div className="section-enter absolute right-0 bottom-11 z-10 w-72 rounded-xl border border-line bg-card p-2 shadow-lg shadow-black/10">
+        <div className="section-enter absolute right-0 bottom-11 z-10 w-72 rounded-xl border border-line pane-float p-2">
           <div role="group" aria-label="Collections" className="max-h-52 overflow-y-auto">
             {collections.map((collection) => {
               const isMember = item.collections.includes(collection.id);

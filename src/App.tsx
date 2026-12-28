@@ -81,7 +81,7 @@ function LimitNotice() {
       : null;
   if (!what) return null;
   return (
-    <p role="status" className="mx-8 mt-6 rounded-[10px] border border-line bg-card px-4 py-3">
+    <p role="status" className="mx-8 mt-6 rounded-[10px] pane border border-line bg-card px-4 py-3">
       Your history holds {what} this edition includes. Nothing was deleted, but new copies are not saved until you
       delete items or lower the limit in Settings.
     </p>

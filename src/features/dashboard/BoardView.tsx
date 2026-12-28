@@ -113,7 +113,7 @@ export function BoardView() {
                   setSelection(null);
                   area.current?.focus();
                 }}
-                className="absolute top-2 right-2 grid size-7 place-items-center rounded-md bg-page text-faint transition-colors hover:bg-raised hover:text-ink"
+                className="absolute top-2 right-2 grid size-7 place-items-center rounded-md text-faint transition-colors hover:bg-raised hover:text-ink"
               >
                 <X size={16} strokeWidth={1.5} />
               </button>

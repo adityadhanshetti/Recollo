@@ -7,11 +7,12 @@ An offline clipboard manager for Windows 10 and 11, built with Tauri 2, Rust, Re
 - `Alt+V` opens a popup in any program: type to search, `Enter` pastes
 - Pins, collections and saved snippets stay when older history is cleaned up
 - Skips copies that a program marks as private, excluded programs, and common API key formats
+- Frosted glass windows on Windows 11, solid ones on Windows 10 or with transparency effects turned off
 - Makes no network connections. See [Privacy and data](docs/privacy.md)
 
 ## Install
 
-Run `Recollo_0.2.0_x64-setup.exe`. It needs no admin rights. The file is not code signed, so Windows SmartScreen may
+Run `Recollo_0.3.0_x64-setup.exe`. It needs no admin rights. The file is not code signed, so Windows SmartScreen may
 warn about it. Windows 11 includes the WebView2 Runtime that Recollo draws its window with. On a Windows 10 computer
 without it, the installer downloads it from Microsoft, which is the only step that needs the internet.
 

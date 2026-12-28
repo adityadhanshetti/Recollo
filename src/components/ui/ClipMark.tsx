@@ -1,4 +1,4 @@
-/** The paper clip from the app icon. */
+/** Marks what is pinned. */
 export function ClipMark({ className }: { className?: string }) {
   return (
     <svg viewBox="176 102 160 314" className={className} aria-hidden="true">

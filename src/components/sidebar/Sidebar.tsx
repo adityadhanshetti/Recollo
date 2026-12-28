@@ -1,14 +1,14 @@
 import { Play } from "lucide-react";
 import { categorySections, keptSections, settingsSection, type SectionInfo } from "../../sections";
 import { useAppStore } from "../../stores/app-store";
-import { ClipMark } from "../ui/ClipMark";
+import { Logo } from "../ui/Logo";
 
 /** Shrinks to icons in small windows, so the list and the preview keep enough room. */
 export function Sidebar() {
   return (
     <nav aria-label="Sections" className="flex w-60 max-[880px]:w-[57px] flex-none flex-col overflow-y-auto border-r border-line bg-side p-3 max-[880px]:p-2">
       <div className="mb-4 flex h-9 items-center gap-2 px-3 text-base font-semibold">
-        <ClipMark className="h-5 text-moss" />
+        <Logo className="h-7 flex-none max-[880px]:-mx-1" />
         <span className="max-[880px]:hidden">Recollo</span>
       </div>
       <SectionList sections={categorySections} />

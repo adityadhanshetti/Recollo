@@ -9,21 +9,25 @@
 
 @theme {
   --color-*: initial;
-  --color-side: light-dark(#f4f4f3, #0f0f10);
-  --color-page: light-dark(#fafafa, #141415);
-  --color-card: light-dark(#ffffff, #19191b);
-  --color-raised: light-dark(#ebebe9, #232325);
-  --color-line: light-dark(rgb(35 35 33 / 0.09), rgb(237 237 237 / 0.08));
-  --color-ink: light-dark(#232321, #e6e6e4);
-  --color-soft: light-dark(#525250, #a1a1a6);
-  --color-faint: light-dark(#6b6b69, #8c8c92);
-  --color-moss: light-dark(#536b45, #a3b890);
+  /* Surfaces are panes of glass: they tint what is behind them instead of covering it. */
+  --color-glass: light-dark(rgb(250 250 250 / 0.65), rgb(20 20 21 / 0.65));
+  --color-side: light-dark(rgb(255 255 255 / 0.22), rgb(0 0 0 / 0.16));
+  --color-page: light-dark(rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.04));
+  --color-card: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.05));
+  --color-raised: light-dark(rgb(35 35 33 / 0.08), rgb(255 255 255 / 0.08));
+  --color-float: light-dark(#fcfcfc, #262628);
+  --color-solid: light-dark(#fafafa, #141415);
+  --color-line: light-dark(rgb(35 35 33 / 0.1), rgb(255 255 255 / 0.1));
+  --color-ink: light-dark(#1c1c1a, #f2f2f0);
+  --color-soft: light-dark(#3f3f3d, #d0d0d4);
+  --color-faint: light-dark(#4b4b49, #c2c2c8);
+  --color-moss: light-dark(#3a502d, #b6caa4);
   --color-on-moss: light-dark(#ffffff, #171a14);
-  --color-link: light-dark(#37617f, #9dbdd3);
+  --color-link: light-dark(#264c69, #b0cde1);
   --color-black: #000000;
   --color-white: #ffffff;
-  --color-danger: light-dark(#a63a3a, #e08c8c);
-  --color-track: light-dark(#c9c9c6, #3a3a3d);
+  --color-danger: light-dark(#862626, #f4b6b6);
+  --color-track: light-dark(rgb(35 35 33 / 0.3), rgb(255 255 255 / 0.25));
 
   --font-sans: "Instrument Sans Variable", "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono Variable", Consolas, monospace;
@@ -43,12 +47,17 @@
 
   body {
     overflow: hidden;
-    background: var(--color-page);
+    background: var(--color-glass);
     color: var(--color-ink);
     font-size: 14px;
     line-height: 20px;
     user-select: none;
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* The native list of a select has nothing behind it to tint. */
+  option {
+    background: var(--color-solid);
   }
 
   * {
@@ -62,25 +71,32 @@
   }
 }
 
-/* Muted syntax colors with at least 4.5 to 1 contrast on the page in both themes. */
+/* The logo without its tile. */
 :root {
-  --code-keyword: light-dark(#7a4b66, #cfa5bd);
-  --code-string: light-dark(#536b45, #a3b890);
-  --code-number: light-dark(#8a5524, #d9b184);
-  --code-name: light-dark(#37617f, #9dbdd3);
+  --logo-bird: light-dark(#26331f, #eceee7);
+  --logo-belly: light-dark(#ffffff, #4d5f41);
+  --logo-slip: light-dark(#d98a37, #e9a75c);
+}
+
+/* Muted syntax colors. A test keeps all text at 4.5 to 1 contrast or more, whatever is behind the glass. */
+:root {
+  --code-keyword: light-dark(#7a4b66, #d6b3c7);
+  --code-string: light-dark(#536b45, #b1c3a1);
+  --code-number: light-dark(#8a5524, #dcb78e);
+  --code-name: light-dark(#37617f, #a5c2d6);
 }
 
 :root[data-code-theme="harbor"] {
-  --code-keyword: light-dark(#2f5f86, #8fb8d8);
-  --code-string: light-dark(#2f6b66, #8cc0b8);
-  --code-number: light-dark(#6a5590, #b9a8d8);
+  --code-keyword: light-dark(#2f5f86, #a0c3de);
+  --code-string: light-dark(#2f6b66, #99c7c0);
+  --code-number: light-dark(#6a5590, #c6b8df);
   --code-name: light-dark(#4b5a6b, #b4c0cd);
 }
 
 :root[data-code-theme="ember"] {
-  --code-keyword: light-dark(#97452f, #e0a08a);
+  --code-keyword: light-dark(#97452f, #e6b2a0);
   --code-string: light-dark(#7a5f1e, #d6bc7c);
-  --code-number: light-dark(#8a4560, #d8a0b4);
+  --code-number: light-dark(#8a4560, #dfb2c2);
   --code-name: light-dark(#5f5a4a, #c9c1ab);
 }
 
@@ -128,6 +144,19 @@
 .code .hljs-type,
 .code .hljs-property {
   color: var(--code-name);
+}
+
+/* Light catches the upper edge of a pane. */
+.pane {
+  box-shadow: inset 0 1px 0 light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.07));
+}
+
+/* A pane above other content is solid. In a translucent page, a blur would leave the sharp content visible. */
+.pane-float {
+  background: var(--color-float);
+  box-shadow:
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.1)),
+    0 12px 32px rgb(0 0 0 / 0.18);
 }
 
 /* Makes transparent parts of an image visible. */

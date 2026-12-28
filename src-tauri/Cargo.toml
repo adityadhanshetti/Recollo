@@ -1,6 +1,6 @@
 [package]
 name = "recollo"
-version = "0.2.0"
+version = "0.3.0"
 description = "Offline clipboard manager for Windows"
 edition = "2021"
 publish = false
@@ -32,6 +32,7 @@ windows = { version = "0.101", features = [
     "Win32_Graphics_Gdi",
     "Win32_Security",
     "Win32_Storage_FileSystem",
+    "Win32_Graphics_Dwm",
     "Win32_System_Com",
     "Win32_System_DataExchange",
     "Win32_System_LibraryLoader",

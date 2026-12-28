@@ -24,7 +24,7 @@ export function CollectionsView() {
         <NameForm label="New collection" action="Create" onSubmit={(name) => attempt(() => backend.createCollection(name))} />
       </div>
       {collections.length > 0 ? (
-        <ul className="mt-6 divide-y divide-line rounded-xl border border-line bg-card">
+        <ul className="mt-6 divide-y divide-line rounded-xl pane border border-line bg-card">
           {collections.map((collection) => (
             <li key={collection.id}>
               <button
@@ -128,7 +128,7 @@ function SnippetForm({ collection, onDone }: { collection: Collection; onDone: (
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => event.key === "Escape" && onDone()}
         placeholder="An answer, address or command you paste often"
-        className="min-h-32 flex-1 resize-none rounded-xl border border-line bg-card p-4 outline-none placeholder:text-faint focus:border-moss"
+        className="min-h-32 flex-1 resize-none rounded-xl pane border border-line bg-card p-4 outline-none placeholder:text-faint focus:border-moss"
       />
       <div className="flex justify-end gap-2">
         <Button onClick={onDone}>Cancel</Button>

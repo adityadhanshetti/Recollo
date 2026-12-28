@@ -9,7 +9,7 @@ interface SearchFieldProps {
 
 export function SearchField({ value, onChange, ref }: SearchFieldProps) {
   return (
-    <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-line bg-card pr-1 pl-3 focus-within:border-moss">
+    <div className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg pane border border-line bg-card pr-1 pl-3 focus-within:border-moss">
       <Search size={16} strokeWidth={1.5} className="flex-none text-faint" aria-hidden="true" />
       <input
         ref={ref}

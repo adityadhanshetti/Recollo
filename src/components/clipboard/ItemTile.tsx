@@ -25,7 +25,7 @@ export function CountBadge({ item }: { item: ItemSummary }) {
   return (
     <span
       title={fileCountLabel(item)}
-      className="absolute -right-1.5 -bottom-1.5 grid h-4 min-w-4 place-items-center rounded-md bg-ink px-1 text-[11px] leading-none font-medium text-page tabular-nums"
+      className="absolute -right-1.5 -bottom-1.5 grid h-4 min-w-4 place-items-center rounded-md bg-ink px-1 text-[11px] leading-none font-medium text-solid tabular-nums"
     >
       <span aria-hidden="true">{item.fileCount > 99 ? "99+" : item.fileCount}</span>
       <span className="sr-only">{fileCountLabel(item)}</span>

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Recollo",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "identifier": "app.recollo.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -20,6 +20,7 @@
         "minHeight": 480,
         "center": true,
         "visible": false,
+        "transparent": true,
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,msIdentityCore,msImplicitSignin,msOneAuthWAM,msForceOneAuthWAM,msPrimaryOSAccountInfoCache,msProactiveLogin,msLoadOneAuthInBackground,msSeamlessWebToBrowserSignIn --disable-background-networking --disable-component-update --disable-domain-reliability"
       },
       {
@@ -31,6 +32,7 @@
         "minWidth": 560,
         "minHeight": 320,
         "visible": false,
+        "transparent": true,
         "decorations": false,
         "resizable": true,
         "maximizable": false,
@@ -59,7 +61,8 @@
     ],
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
       }
     }
   }

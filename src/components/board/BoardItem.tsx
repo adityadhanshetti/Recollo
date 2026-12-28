@@ -71,7 +71,7 @@ function CodeItem({ item }: { item: ItemSummary }) {
   }, [item.excerpt, item.language]);
   return (
     <div className="p-1">
-      <pre className="code overflow-hidden text-ellipsis rounded-lg border border-line bg-card px-3 py-2 font-mono text-xs leading-[18px]">{code}</pre>
+      <pre className="code overflow-hidden text-ellipsis rounded-lg pane border border-line bg-card px-3 py-2 font-mono text-xs leading-[18px]">{code}</pre>
     </div>
   );
 }

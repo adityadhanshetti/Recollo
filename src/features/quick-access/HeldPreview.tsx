@@ -19,7 +19,7 @@ export function HeldPreview({ id, side }: { id: number; side: "left" | "right" }
   return (
     <section
       aria-label="Preview"
-      className={`pointer-events-none absolute top-20 bottom-14 flex w-[min(420px,48%)] flex-col overflow-hidden rounded-xl border border-line bg-card shadow-lg shadow-black/20 ${
+      className={`pointer-events-none absolute top-20 bottom-14 flex w-[min(420px,48%)] flex-col overflow-hidden rounded-xl border border-line pane-float ${
         side === "left" ? "left-4" : "right-4"
       }`}
     >
