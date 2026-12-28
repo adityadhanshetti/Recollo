@@ -15,6 +15,7 @@ export const defaultSettings: Settings = {
   codeTheme: "moss",
   quickWidth: 1120,
   quickHeight: 520,
+  quickPlace: null,
   shortcut: "Alt+V",
 };
 

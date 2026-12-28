@@ -1,6 +1,8 @@
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+
 use tauri::{
-    window::Color, AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow,
-    Window, WindowEvent,
+    window::Color, AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewWindow, Window,
+    WindowEvent,
 };
 
 use windows::Win32::{
@@ -22,6 +24,10 @@ pub const MAIN: &str = "main";
 pub const QUICK: &str = "quick";
 /// Free space around the popup on small screens.
 const SCREEN_MARGIN: f64 = 32.0;
+
+/// What someone changed with the mouse since the popup opened.
+static RESIZED: AtomicBool = AtomicBool::new(false);
+static MOVED: AtomicBool = AtomicBool::new(false);
 
 /// Shows the dashboard and brings it forward, also when it is minimized or hidden in the tray.
 pub fn show_main(app: &AppHandle) -> AppResult<()> {
@@ -78,7 +84,7 @@ pub fn toggle_quick_access(app: &AppHandle) {
     app.state::<AppState>().paste.remember_target();
     apply_size(app, &window);
     // Without a cursor position the popup opens where it was last time.
-    let _ = place_near_top(app, &window);
+    let _ = place_popup(app, &window);
     let _ = show_quick_access(&window);
 }
 
@@ -94,7 +100,7 @@ pub fn close_quick_access(app: &AppHandle) {
     // Asking first matters: hiding a window lets Windows pick any other one for the focus.
     app.state::<AppState>().paste.restore_focus();
     if let Some(window) = app.get_webview_window(QUICK) {
-        let _ = window.hide();
+        hide_quick_access(&window.as_ref().window());
     }
 }
 
@@ -111,29 +117,45 @@ fn apply_size(app: &AppHandle, window: &WebviewWindow) {
     let _ = window.set_size(LogicalSize::new(width, height));
 }
 
-/// Remembers the size after someone dragged an edge of the popup.
-fn keep_size(app: &AppHandle, window: &Window, size: PhysicalSize<u32>) {
-    // Sizes set by Recollo itself arrive here too, and can be smaller than the chosen one.
-    if !is_mouse_down() || !window.is_visible().unwrap_or(false) {
-        return;
+/// Hides the popup, and remembers its size and place if someone changed them with the mouse.
+pub fn hide_quick_access(window: &Window) {
+    let (is_resized, is_moved) = (RESIZED.swap(false, Relaxed), MOVED.swap(false, Relaxed));
+    let mut patch = SettingsPatch::default();
+    let scale = window.scale_factor().unwrap_or(1.0);
+    if let (true, Ok(size)) = (is_resized, window.inner_size()) {
+        let size = size.to_logical::<f64>(scale);
+        patch.quick_width = Some(size.width.round() as u32);
+        patch.quick_height = Some(size.height.round() as u32);
     }
-    let size = size.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
-    let patch = SettingsPatch {
-        quick_width: Some(size.width.round() as u32),
-        quick_height: Some(size.height.round() as u32),
-        ..Default::default()
-    };
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let _ = app.state::<AppState>().settings.update(patch).await;
-    });
+    if let (true, Ok(place), Ok(Some(monitor))) =
+        (is_moved, window.outer_position(), window.current_monitor())
+    {
+        let corner = monitor.work_area().position;
+        let offset = |own: i32, corner: i32| (f64::from(own - corner) / scale).round() as i32;
+        patch.quick_place = Some(Some((offset(place.x, corner.x), offset(place.y, corner.y))));
+    }
+    let _ = window.hide();
+    if is_resized || is_moved {
+        let app = window.app_handle().clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = app.state::<AppState>().settings.update(patch).await;
+        });
+    }
+}
+
+/// Sizes and places that Recollo sets itself are reported like those someone chose with the mouse.
+fn note_change(window: &Window, change: &AtomicBool) {
+    if is_mouse_down() && window.is_visible().unwrap_or(false) {
+        change.store(true, Relaxed);
+    }
 }
 
 fn is_mouse_down() -> bool {
     unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0 }
 }
 
-fn place_near_top(app: &AppHandle, window: &WebviewWindow) -> AppResult<()> {
+/// Opens where it was dragged to, on whichever screen is in use, and otherwise near the top.
+fn place_popup(app: &AppHandle, window: &WebviewWindow) -> AppResult<()> {
     let cursor = app.cursor_position()?;
     let monitor = match app.monitor_from_point(cursor.x, cursor.y)? {
         Some(monitor) => monitor,
@@ -141,10 +163,17 @@ fn place_near_top(app: &AppHandle, window: &WebviewWindow) -> AppResult<()> {
     };
     let area = monitor.work_area();
     let size = window.outer_size()?;
-    window.set_position(PhysicalPosition::new(
-        area.position.x + (area.size.width.saturating_sub(size.width) / 2) as i32,
-        area.position.y + (area.size.height.saturating_sub(size.height) / 3) as i32,
-    ))?;
+    let free = (
+        area.size.width.saturating_sub(size.width) as i32,
+        area.size.height.saturating_sub(size.height) as i32,
+    );
+    let scaled = |offset: i32| (f64::from(offset) * monitor.scale_factor()).round() as i32;
+    let (x, y) = match app.state::<AppState>().settings.current().quick_place {
+        // The whole popup stays on the screen, also when it was dragged past an edge.
+        Some((x, y)) => (scaled(x).clamp(0, free.0), scaled(y).clamp(0, free.1)),
+        None => (free.0 / 2, free.1 / 3),
+    };
+    window.set_position(PhysicalPosition::new(area.position.x + x, area.position.y + y))?;
     Ok(())
 }
 
@@ -156,14 +185,13 @@ pub fn handle_event(window: &Window, event: &WindowEvent) {
     if window.label() == QUICK {
         match event {
             // The window also reports this when its own web content takes the focus.
-            WindowEvent::Focused(false) if !is_foreground(window) => {
-                let _ = window.hide();
-            }
-            WindowEvent::Resized(size) => keep_size(window.app_handle(), window, *size),
+            WindowEvent::Focused(false) if !is_foreground(window) => hide_quick_access(window),
+            WindowEvent::Resized(_) => note_change(window, &RESIZED),
+            WindowEvent::Moved(_) => note_change(window, &MOVED),
             // Alt+F4 must not destroy the popup, which stays loaded to open quickly.
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
-                let _ = window.hide();
+                hide_quick_access(window);
             }
             _ => {}
         }

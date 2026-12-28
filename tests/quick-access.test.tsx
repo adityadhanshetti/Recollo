@@ -97,3 +97,21 @@ test("starts fresh every time it opens", async () => {
   await act(() => emit("quick:opened"));
   expect(field().value).toBe("");
 });
+
+test("the top bar moves the window, but not while selecting typed text or after a click", async () => {
+  render(<QuickAccess />);
+  await screen.findAllByRole("option");
+  const pull = (distance: number) => {
+    fireEvent.mouseDown(field(), { button: 0, screenX: 100, screenY: 100 });
+    fireEvent.mouseMove(field(), { buttons: 1, screenX: 100 + distance, screenY: 100 });
+    fireEvent.mouseUp(field());
+  };
+  const drags = () => backend.argsOf("plugin:window|start_dragging").length;
+  pull(2);
+  expect(drags()).toBe(0);
+  pull(30);
+  await waitFor(() => expect(drags()).toBe(1));
+  fireEvent.change(field(), { target: { value: "item" } });
+  pull(30);
+  expect(drags()).toBe(1);
+});

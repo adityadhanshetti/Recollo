@@ -109,7 +109,7 @@ pub async fn paste_clipboard_item(
         .unwrap_or(PasteOutcome::Copied);
     if let Some(popup) = app.get_webview_window(window::QUICK) {
         match outcome {
-            PasteOutcome::Pasted => popup.hide()?,
+            PasteOutcome::Pasted => window::hide_quick_access(&popup.as_ref().window()),
             // The popup closed when it lost the focus. It returns to say that the item was only copied.
             PasteOutcome::Copied => {
                 popup.show()?;

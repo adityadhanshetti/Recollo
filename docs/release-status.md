@@ -5,6 +5,8 @@ names another version.
 
 ## Automated checks, all passing
 
+Version 0.3.1: 51 Rust tests, 31 interface tests and `drag.py` (debug build). The other scripts last ran on 0.3.0.
+
 Version 0.3.0: 51 Rust tests, 30 interface tests, and `popup.py`, `app.mjs` and `network.ps1` (debug build).
 
 Version 0.2.0: 51 Rust tests, 28 interface tests, and `engine.py`, `media.py`, `popup.py`, `app.mjs` and `network.ps1` on the real
@@ -25,7 +27,7 @@ program. The network check used a release build with its own identifier. `instal
 
 ## Not tested
 
-- Installing 0.2.0 or 0.3.0, or upgrading to them from an earlier version
+- The installer of 0.3.1, and upgrading to 0.2.0 or later from an earlier version
 - The solid look on Windows 10 and with transparency effects turned off
 - Frames of real videos. Only a file that is not a real video was tried
 - Clearing a skipped key from the clipboard after 90 seconds

@@ -5,6 +5,7 @@ import { directions, findItem, firstSelection, move, type Direction, type Select
 import { typeColumns, useBoard, type ColumnId } from "../../components/board/use-board";
 import { useView } from "../../components/board/use-view";
 import { Keycap } from "../../components/ui/Keycap";
+import { useWindowDrag } from "../../hooks/use-window-drag";
 import { backend, errorMessage } from "../../services/backend";
 import type { ItemSummary } from "../../types";
 import { HeldPreview } from "./HeldPreview";
@@ -16,6 +17,7 @@ export function QuickAccess() {
   const [notice, setNotice] = useState<string | null>(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const drag = useWindowDrag();
   const { grids, showsHistory, toggleGrid, toggleHistory } = useView();
   const gridSet = useMemo(() => new Set(grids), [grids]);
   const ids = useMemo<ColumnId[]>(() => (showsHistory ? ["all", ...typeColumns] : typeColumns), [showsHistory]);
@@ -97,7 +99,8 @@ export function QuickAccess() {
         setIsPreviewing(false);
       }}
     >
-      <div className="flex h-16 flex-none items-center gap-3 border-b border-line pr-3 pl-5">
+      <div {...drag} className="relative flex h-16 flex-none cursor-grab items-center gap-3 border-b border-line pr-3 pl-5">
+        <span className="absolute top-1.5 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-track" title="Drag to move" aria-hidden="true" />
         <Search size={20} strokeWidth={1.5} className="flex-none text-faint" aria-hidden="true" />
         <input
           ref={input}
@@ -126,7 +129,7 @@ export function QuickAccess() {
           title={showsHistory ? "Hide the History column (Ctrl+H)" : "Show the History column (Ctrl+H)"}
           onMouseDown={(event) => event.preventDefault()}
           onClick={toggleHistory}
-          className={`grid size-9 flex-none place-items-center rounded-lg transition-colors hover:bg-raised ${showsHistory ? "text-ink" : "text-faint"}`}
+          className={`grid size-9 flex-none cursor-default place-items-center rounded-lg transition-colors hover:bg-raised ${showsHistory ? "text-ink" : "text-faint"}`}
         >
           <PanelLeft size={18} strokeWidth={1.5} />
         </button>
@@ -149,7 +152,7 @@ export function QuickAccess() {
         <p className="grid flex-1 place-items-center text-soft">{isLoaded && (search ? "No matches" : "Nothing saved here yet")}</p>
       )}
       {isPreviewing && selected && <HeldPreview key={selected.id} id={selected.id} side={isRightHalf ? "left" : "right"} />}
-      <footer className="flex h-10 flex-none items-center gap-5 overflow-hidden border-t border-line px-5 text-xs whitespace-nowrap text-faint">
+      <footer {...drag} className="cursor-grab flex h-10 flex-none items-center gap-5 overflow-hidden border-t border-line px-5 text-xs whitespace-nowrap text-faint">
         {notice ? (
           <p role="status" className="text-ink">
             {notice}

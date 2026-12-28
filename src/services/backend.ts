@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { AppError, AppInfo, BackupContents, Collection, ExcludedApplication, HistoryOverview, HistoryPage, HistoryQuery, ItemDetail, ItemSummary, PasteOutcome, Settings } from "../types";
 
 const on = <Payload>(event: string, handler: (payload: Payload) => void): Promise<UnlistenFn> =>
@@ -25,6 +26,8 @@ export const backend = {
   pasteItem: (id: number, asPlainText: boolean) => invoke<PasteOutcome>("paste_clipboard_item", { id, asPlainText }),
   /** Windows gives the keyboard to a page only once it has been drawn, so call this after a frame. */
   takeKeyboard: async () => getCurrentWebview().setFocus(),
+  /** Moves the window with the mouse until the button is released. */
+  dragWindow: () => getCurrentWindow().startDragging(),
   closeQuickAccess: () => invoke<void>("close_quick_access"),
   setPinned: (id: number, isPinned: boolean) => invoke<void>("set_item_pinned", { id, isPinned }),
   deleteItem: (id: number) => invoke<void>("delete_clipboard_item", { id }),

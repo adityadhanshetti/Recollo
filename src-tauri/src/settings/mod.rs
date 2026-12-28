@@ -105,6 +105,8 @@ settings! {
     /// Size of the popup in logical pixels, kept when someone resizes it.
     quick_width: u32 = 1120, if |width| (560..=4000).contains(width);
     quick_height: u32 = 520, if |height| (320..=2400).contains(height);
+    /// Where someone dragged the popup, in logical pixels from the corner of the screen's free area.
+    quick_place: Option<(i32, i32)> = None, if |_| true;
     shortcut: String = "Alt+V".into(), if |text| shortcuts::parse(text).is_some();
 }
 

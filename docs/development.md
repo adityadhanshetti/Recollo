@@ -40,6 +40,7 @@ from `npm run tauri build -- --debug --no-bundle`, and need Python 3.
 | `engine.py` | Capture, duplicates, contention, size limits, crash and shutdown |
 | `media.py` | Images and files, also from other Windows programs |
 | `popup.py` | Shortcut, focus, resizing and pasting into another window |
+| `drag.py` | Moving the popup with the mouse. Can run beside an installed Recollo if the build has its own identifier |
 | `app.mjs` | The dashboard, collections, exclusions, restart and restore |
 | `network.ps1` | That no process of the release build connects to another computer |
 | `installer.ps1` | Install, upgrade and uninstall. Needs two installers with different versions |

@@ -19,6 +19,7 @@ export interface Settings {
   /** Logical pixels. */
   quickWidth: number;
   quickHeight: number;
+  quickPlace: [x: number, y: number] | null;
   shortcut: string;
 }
 
