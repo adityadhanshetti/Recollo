@@ -122,8 +122,8 @@ pub struct ItemSummary {
     pub last_copied_at: i64,
     pub copy_count: i64,
     pub is_pinned: bool,
-    /// Copied as files. Pictures can be either files or image data.
-    pub has_files: bool,
+    /// How many files were copied together. Pictures can be files or image data, which counts as 0.
+    pub file_count: i64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -143,7 +143,6 @@ pub struct ItemDetail {
     pub character_count: usize,
     pub has_formatting: bool,
     pub files: Vec<FileReference>,
-    pub file_count: usize,
     /// Ids of the collections that hold this item.
     pub collections: Vec<i64>,
 }
@@ -174,8 +173,9 @@ pub struct ClipboardRepository {
 
 const SUMMARY_COLUMNS: &str = "items.id, items.primary_category AS category, items.detected_language AS language, \
      items.source_application, items.first_copied_at, items.last_copied_at, items.copy_count, items.is_pinned, \
-     EXISTS (SELECT 1 FROM clipboard_formats AS formats WHERE formats.clipboard_item_id = items.id \
-     AND formats.format_type = 'files') AS has_files";
+     COALESCE((SELECT length(formats.text_payload) - length(replace(formats.text_payload, char(10), '')) + 1 \
+     FROM clipboard_formats AS formats WHERE formats.clipboard_item_id = items.id \
+     AND formats.format_type = 'files'), 0) AS file_count";
 
 impl ClipboardRepository {
     pub fn new(pool: SqlitePool, assets: AssetStore) -> Self {
@@ -357,7 +357,6 @@ impl ClipboardRepository {
         let payload = self.texts(id).await?;
         let character_count = payload.text.as_deref().map_or(0, |text| text.chars().count());
         let is_truncated = character_count > PREVIEW_CHARACTERS;
-        let file_count = payload.files.len();
         let listed: Vec<String> = payload.files.into_iter().take(LISTED_FILES).collect();
         let files = tauri::async_runtime::spawn_blocking(|| {
             listed.into_iter().map(file_reference::describe).collect()
@@ -370,7 +369,6 @@ impl ClipboardRepository {
             is_truncated,
             has_formatting: payload.html.is_some(),
             files,
-            file_count,
             collections,
             text: payload.text.map(|text| {
                 if is_truncated {

@@ -8,7 +8,7 @@ import {
   Palette,
   Paperclip,
   Settings,
-  Type,
+  TextAlignStart,
   type LucideIcon,
 } from "lucide-react";
 import type { Category, LibrarySection, Section } from "./types";
@@ -20,7 +20,7 @@ export interface SectionInfo<Id extends Section = Section> {
 }
 
 export const categoryIcons: Record<Category, LucideIcon> = {
-  text: Type,
+  text: TextAlignStart,
   code: CodeXml,
   link: Link,
   image: Image,
@@ -30,10 +30,10 @@ export const categoryIcons: Record<Category, LucideIcon> = {
 
 export const categorySections: SectionInfo<LibrarySection>[] = [
   { id: "all", label: "All history", icon: Clipboard },
-  { id: "text", label: "Text", icon: Type },
+  { id: "text", label: "Text", icon: TextAlignStart },
   { id: "code", label: "Code", icon: CodeXml },
   { id: "links", label: "Links", icon: Link },
-  { id: "images", label: "Images", icon: Image },
+  { id: "images", label: "Media", icon: Image },
   { id: "files", label: "Files", icon: File },
   { id: "colors", label: "Colors", icon: Palette },
 ];

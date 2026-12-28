@@ -108,7 +108,10 @@ try {
   writeFileSync(file, "x".repeat(2300));
   await copyAndCount({ files: [file, "C:\\gone\\old.docx"] }, 6);
   check("copies appear live", await copyAndCount({ image: [900, 500] }, 7), await history());
-  check("thumbnail loads", await page.until(`document.querySelector("[role=option] img")?.naturalWidth === 320`));
+  check("thumbnail loads", await page.until(`document.querySelector("[id^=images-] img")?.naturalWidth === 320`));
+  const columns = await page.run(`[...document.querySelectorAll("#board [role=group]")].map((group) => group.getAttribute("aria-label")).join()`);
+  check("every type has its column", columns === "Text,Code,Links,Files,Media,Colors", columns);
+  await page.run(`document.querySelector("[id^=images-]").click()`);
   check("full image loads", await page.until(`document.querySelector("[aria-label=Preview] img")?.naturalWidth === 900`));
   await page.shot("image");
 
@@ -124,7 +127,7 @@ try {
   await wait(400);
   check("own copies are not recorded", (await history()).every((item) => item.copyCount === 1));
 
-  for (const [name, shot] of [["report.pdf", "files"], ["oklch", "color"], ["https", "link"]]) {
+  for (const [name, shot] of [["report.pdf", "files"], ["oklch", "color"], ["example.com", "link"]]) {
     await page.run(`[...document.querySelectorAll("[role=option]")].find((el) => el.textContent.includes(${JSON.stringify(name)})).click()`);
     await wait(300);
     await page.shot(shot);

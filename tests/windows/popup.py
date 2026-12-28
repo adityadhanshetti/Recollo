@@ -81,6 +81,18 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp:
         for key in map(ord, "THIRD"): press(key, allowed=ours)
         time.sleep(0.4); press(ENTER, allowed=ours); want += "third item"
         check("typing searches, Enter pastes the match", until(lambda: content() == want), repr(content()))
+        open_popup(); press(ALT, allowed=ours, hold=0.5); time.sleep(0.1)
+        check("holding Alt keeps the popup open and focused", visible() and front(popup))
+        press(ENTER, allowed=ours); want += "https://example.com/first"
+        check("keys still work after Alt", until(lambda: content() == want), repr(content()))
+        box = W.RECT(); u.GetWindowRect.argtypes = [W.HWND, C.POINTER(W.RECT)]; pointer = W.POINT(); u.GetCursorPos(C.byref(pointer))
+        open_popup(); u.GetWindowRect(popup, C.byref(box)); before = box.right - box.left; middle = (box.top + box.bottom) // 2
+        u.SetCursorPos(box.right - 2, middle); time.sleep(0.15); u.mouse_event(2, 0, 0, 0, 0)
+        for step in range(1, 9): u.SetCursorPos(box.right - 2 - step * 20, middle); time.sleep(0.03)
+        u.mouse_event(4, 0, 0, 0, 0); time.sleep(0.5); u.SetCursorPos(pointer.x, pointer.y); u.GetWindowRect(popup, C.byref(box)); after = box.right - box.left
+        press(ESC, allowed=ours); until(lambda: not visible()); open_popup(); u.GetWindowRect(popup, C.byref(box))
+        check("dragging an edge resizes the popup and it stays that size", after < before - 100 and abs(box.right - box.left - after) <= 3, f"{before} {after} {box.right - box.left}")
+        press(ESC, allowed=ours); until(lambda: not visible())
         import sqlite3, contextlib
         with contextlib.closing(sqlite3.connect(temp + r"\data\recollo.db")) as db:
             rows = db.execute("select count(*), max(copy_count) from clipboard_items").fetchone()

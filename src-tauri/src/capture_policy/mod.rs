@@ -1,7 +1,9 @@
 mod exclusions;
+mod links;
 mod secrets;
 
 pub use exclusions::{ExcludedApplication, Exclusions};
+pub use links::{is_excluded_link, without_tracking};
 pub use secrets::looks_like_known_key;
 
 use windows::core::w;

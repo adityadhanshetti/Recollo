@@ -32,8 +32,10 @@ Windows clipboard -> listener -> reader -> capture policy -> bounded queue
 - A thread with a hidden window receives `WM_CLIPBOARDUPDATE`. Nothing polls.
 - Opening a busy clipboard is tried 10 times within 450 ms. Then that copy is skipped.
 - Files win over text, and text over images, because Windows programs often add the weaker forms of the same copy.
-- A copy that holds only picture files is an image with a preview. It still pastes as files. A mixed copy is a file
-  item. Picture files that version 0.1.0 listed under Files move to Images at the next start.
+- A copy that holds only pictures, videos or sound is a media item, stored as category `image`. It still pastes as
+  files. A mixed copy is a file item. Media files that older versions listed under Files move at the next start.
+- File icons and video frames come from the Windows shell when they are shown, and are not stored. Shortcuts, network
+  files and files that OneDrive has not downloaded are skipped.
 - Duplicates are found by a hash. For text it ignores the kind of line ending. For images it covers the pixels, so one
   picture is one item however it was encoded.
 - Recollo marks its own writes with a private format and skips them.
@@ -47,6 +49,12 @@ Windows clipboard -> listener -> reader -> capture policy -> bounded queue
 - Migrations are embedded and checksummed. Never edit one that has shipped. A database from a newer version is refused.
 - Image files are named after their content, written under a temporary name and then renamed. Files without a row are
   removed at the start, and rows without an item when something is deleted.
+
+## Board
+
+`components/board` draws the columns in both windows. Each column loads its pinned items and pages of 30 recent ones.
+Empty columns are hidden. The list or grid choice and the History column are kept in the page's local storage, which
+holds nothing that was copied.
 
 ## Popup
 

@@ -19,6 +19,9 @@
   --color-faint: light-dark(#6b6b69, #8c8c92);
   --color-moss: light-dark(#536b45, #a3b890);
   --color-on-moss: light-dark(#ffffff, #171a14);
+  --color-link: light-dark(#37617f, #9dbdd3);
+  --color-black: #000000;
+  --color-white: #ffffff;
   --color-danger: light-dark(#a63a3a, #e08c8c);
   --color-track: light-dark(#c9c9c6, #3a3a3d);
 
@@ -60,6 +63,34 @@
 }
 
 /* Muted syntax colors with at least 4.5 to 1 contrast on the page in both themes. */
+:root {
+  --code-keyword: light-dark(#7a4b66, #cfa5bd);
+  --code-string: light-dark(#536b45, #a3b890);
+  --code-number: light-dark(#8a5524, #d9b184);
+  --code-name: light-dark(#37617f, #9dbdd3);
+}
+
+:root[data-code-theme="harbor"] {
+  --code-keyword: light-dark(#2f5f86, #8fb8d8);
+  --code-string: light-dark(#2f6b66, #8cc0b8);
+  --code-number: light-dark(#6a5590, #b9a8d8);
+  --code-name: light-dark(#4b5a6b, #b4c0cd);
+}
+
+:root[data-code-theme="ember"] {
+  --code-keyword: light-dark(#97452f, #e0a08a);
+  --code-string: light-dark(#7a5f1e, #d6bc7c);
+  --code-number: light-dark(#8a4560, #d8a0b4);
+  --code-name: light-dark(#5f5a4a, #c9c1ab);
+}
+
+:root[data-code-theme="plain"] {
+  --code-keyword: var(--color-ink);
+  --code-string: var(--color-soft);
+  --code-number: var(--color-soft);
+  --code-name: var(--color-ink);
+}
+
 .code {
   color: var(--color-ink);
 }
@@ -75,20 +106,20 @@
 .code .hljs-built_in,
 .code .hljs-tag,
 .code .hljs-name {
-  color: light-dark(#7a4b66, #cfa5bd);
+  color: var(--code-keyword);
 }
 
 .code .hljs-string,
 .code .hljs-regexp,
 .code .hljs-addition {
-  color: var(--color-moss);
+  color: var(--code-string);
 }
 
 .code .hljs-number,
 .code .hljs-literal,
 .code .hljs-symbol,
 .code .hljs-variable {
-  color: light-dark(#8a5524, #d9b184);
+  color: var(--code-number);
 }
 
 .code .hljs-title,
@@ -96,7 +127,7 @@
 .code .hljs-attribute,
 .code .hljs-type,
 .code .hljs-property {
-  color: light-dark(#37617f, #9dbdd3);
+  color: var(--code-name);
 }
 
 /* Makes transparent parts of an image visible. */

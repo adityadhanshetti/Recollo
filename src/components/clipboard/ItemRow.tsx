@@ -1,6 +1,6 @@
 import { Check, Copy } from "lucide-react";
 import type { MouseEvent } from "react";
-import { applicationName, copiedAt, languageName, linkHost, rowText } from "../../services/format";
+import { applicationName, copiedAt, fileCountLabel, languageName, linkHost, rowText } from "../../services/format";
 import type { ItemSummary } from "../../types";
 import { ClipMark } from "../ui/ClipMark";
 import { ItemTile } from "./ItemTile";
@@ -67,6 +67,7 @@ export function ItemRow({ item, id, isSelected, isCopied, onSelect, onActivate, 
 function describe(item: ItemSummary): string {
   const parts = [copiedAt(item.lastCopiedAt)];
   if (item.category === "code") parts.unshift(languageName(item.language));
+  if (item.fileCount > 1) parts.unshift(fileCountLabel(item));
   if (item.category === "link") parts.unshift(linkHost(item.excerpt.trim()));
   if (item.sourceApplication) parts.push(applicationName(item.sourceApplication));
   if (item.copyCount > 1) parts.push(`copied ${item.copyCount} times`);

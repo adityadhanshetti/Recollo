@@ -1,8 +1,8 @@
 use sha2::{Digest, Sha256};
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
-use super::{image, image_files, CopiedImage, Snapshot};
+use super::{access, image, image_files, shell_icon, CopiedImage, Snapshot};
 use crate::{
     capture_policy,
     classification::classify,
@@ -12,6 +12,8 @@ use crate::{
     settings::SettingsService,
     storage::{hex, Category, ClipboardRepository, Content, NewItem, SavedItem},
 };
+
+const KEY_LIFETIME: Duration = Duration::from_secs(90);
 
 /// Turns clipboard snapshots into history entries.
 #[derive(Clone)]
@@ -43,11 +45,11 @@ impl CaptureService {
     }
 
     /// Moves picture files that older versions listed under Files. Returns how many moved.
-    pub async fn move_image_files(&self) -> AppResult<usize> {
+    pub async fn move_media_files(&self) -> AppResult<usize> {
         let mut moved = 0;
         for (id, list) in self.repository.file_lists().await? {
             let paths: Vec<String> = list.lines().map(str::to_owned).collect();
-            if !image_files::are_all_images(&paths) {
+            if !image_files::are_all_media(&paths) {
                 continue;
             }
             // Going over the limit of the edition would stop new copies from being saved.
@@ -75,11 +77,22 @@ impl CaptureService {
             let work = tauri::async_runtime::spawn_blocking(move || image_item(&image));
             Some(work.await.map_err(|_| AppError::UnreadableImage)??)
         } else {
-            snapshot
-                .text
-                .filter(|text| !text.trim().is_empty())
-                .filter(|text| !(settings.skip_known_keys && capture_policy::looks_like_known_key(text)))
-                .map(|text| text_item(text, snapshot.html))
+            let Some(text) = snapshot.text.filter(|text| !text.trim().is_empty()) else {
+                return Ok(None);
+            };
+            if settings.skip_known_keys && capture_policy::looks_like_known_key(&text) {
+                if settings.clear_known_keys {
+                    clear_later(snapshot.sequence);
+                }
+                return Ok(None);
+            }
+            let item = text_item(text, snapshot.html);
+            if item.category == Category::Link
+                && capture_policy::is_excluded_link(&item.searchable_text, &settings.excluded_links)
+            {
+                return Ok(None);
+            }
+            Some(item)
         };
         let Some(mut item) = item else {
             return Ok(None);
@@ -100,6 +113,14 @@ impl CaptureService {
     }
 }
 
+/// Takes a copied key off the clipboard after enough time to paste it.
+fn clear_later(sequence: u32) {
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(KEY_LIFETIME).await;
+        let _ = tauri::async_runtime::spawn_blocking(move || access::clear_if_unchanged(sequence)).await;
+    });
+}
+
 pub fn text_item(text: String, html: Option<String>) -> NewItem {
     let class = classify(&text);
     NewItem {
@@ -114,7 +135,7 @@ pub fn text_item(text: String, html: Option<String>) -> NewItem {
 
 fn file_item(paths: &[String]) -> AppResult<NewItem> {
     let list = paths.join("\n");
-    let is_image = image_files::are_all_images(paths);
+    let is_image = image_files::are_all_media(paths);
     let mut contents = vec![Content::Files(list.clone())];
     if is_image {
         contents.extend(picture_previews(paths)?);
@@ -129,10 +150,23 @@ fn file_item(paths: &[String]) -> AppResult<NewItem> {
     })
 }
 
+/// A small picture of one copied file, made when it is shown and never stored: the picture itself, a
+/// frame of a video, or the icon that Windows has for the file.
+pub fn file_thumbnail(path: &str) -> AppResult<Vec<u8>> {
+    let picture = if image_files::is_picture(path) { image_files::read(path) } else { None };
+    let pixels = picture.or_else(|| shell_icon::read(path)).ok_or(AppError::ImageMissing)?;
+    image::encode_png(&image::thumbnail(&pixels).unwrap_or(pixels))
+}
+
 /// Pictures of the first file that can be read, or nothing.
 fn picture_previews(paths: &[String]) -> AppResult<Vec<Content>> {
     const TRIED: usize = 5;
-    let Some(pixels) = paths.iter().take(TRIED).find_map(|path| image_files::read(path)) else {
+    let Some(pixels) = paths
+        .iter()
+        .filter(|path| image_files::is_picture(path))
+        .take(TRIED)
+        .find_map(|path| image_files::read(path))
+    else {
         return Ok(Vec::new());
     };
     let preview = image::preview(&pixels).unwrap_or(pixels);
@@ -177,7 +211,10 @@ fn content_hash(kind: &str, parts: &[&[u8]]) -> String {
 #[cfg(test)]
 mod tests {
     use super::{super::ImageEncoding, *};
-    use crate::storage::{AssetStore, HistoryQuery, Section};
+    use crate::{
+        settings::SettingsPatch,
+        storage::{AssetStore, HistoryQuery, Section},
+    };
 
     fn copied(text: &str) -> Snapshot {
         Snapshot { text: Some(text.into()), ..Default::default() }
@@ -230,7 +267,7 @@ mod tests {
         assert_eq!(repository.payload(id).await.unwrap().files, files);
         let detail = repository.get(id).await.unwrap();
         let states: Vec<_> = detail.files.iter().map(|file| file.byte_size.is_some()).collect();
-        assert_eq!((states, detail.file_count), (vec![false, true], 2));
+        assert_eq!((states, detail.summary.file_count), (vec![false, true], 2));
         pool.close().await;
     }
 
@@ -248,7 +285,10 @@ mod tests {
             let snapshot = Snapshot { files: files.clone(), ..Default::default() };
             let id = capture.process(snapshot).await.unwrap().unwrap().item.id;
             let detail = repository.get(id).await.unwrap();
-            assert_eq!((detail.summary.category, detail.summary.has_files), (Category::Image, true));
+            assert_eq!(
+                (detail.summary.category, detail.summary.file_count),
+                (Category::Image, files.len() as i64)
+            );
             let payload = repository.payload(id).await.unwrap();
             assert!(payload.files == files && payload.png.is_none());
             for (thumbnail, width) in [(false, 960), (true, 320)] {
@@ -257,6 +297,10 @@ mod tests {
                 assert_eq!(stored, has_preview.then_some(width));
             }
         }
+        let small = file_thumbnail(&photo.display().to_string()).unwrap();
+        assert_eq!(image::decode(&small, ImageEncoding::Png).unwrap().width(), 320);
+        assert!(file_thumbnail(&gone).is_err());
+        assert!(file_thumbnail(&dir.path().join("recollo.db").display().to_string()).is_ok());
         assert!(photo.exists());
         pool.close().await;
     }
@@ -278,8 +322,8 @@ mod tests {
             };
             repository.save(&item).await.unwrap();
         }
-        assert_eq!(capture.move_image_files().await.unwrap(), 2);
-        assert_eq!(capture.move_image_files().await.unwrap(), 0);
+        assert_eq!(capture.move_media_files().await.unwrap(), 2);
+        assert_eq!(capture.move_media_files().await.unwrap(), 0);
         let overview = repository.overview().await.unwrap();
         assert_eq!((overview.images, overview.files), (2, 2));
         pool.close().await;
@@ -299,6 +343,10 @@ mod tests {
         assert!(capture.process(copied(" \r\n ")).await.unwrap().is_none());
         assert!(capture.process(copied("AKIAIOSFODNN7EXAMPLE")).await.unwrap().is_none());
         assert!(capture.process(Snapshot::default()).await.unwrap().is_none());
+        let excluded =
+            SettingsPatch { excluded_links: Some(vec!["example.com".into()]), ..Default::default() };
+        capture.settings.update(excluded).await.unwrap();
+        assert!(capture.process(copied("https://www.example.com/a")).await.unwrap().is_none());
 
         let page =
             repository.list(&HistoryQuery { section: Section::All, ..Default::default() }).await.unwrap();

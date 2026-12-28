@@ -4,7 +4,7 @@ use windows::Win32::{
 };
 
 use super::{
-    access::{format_id, OpenedClipboard, HTML, ORIGIN, PNG},
+    access::{format_id, sequence, OpenedClipboard, HTML, ORIGIN, PNG},
     files, source, CopiedImage, ImageEncoding, Snapshot,
 };
 use crate::{
@@ -25,6 +25,7 @@ pub fn read(window: HWND, exclusions: &Exclusions) -> AppResult<Option<Snapshot>
         return Ok(None);
     }
     let clipboard = OpenedClipboard::open(window)?;
+    let sequence = sequence();
 
     if clipboard.has(format_id(ORIGIN)) || capture_policy::is_marked_private(&clipboard) {
         return Ok(None);
@@ -34,13 +35,14 @@ pub fn read(window: HWND, exclusions: &Exclusions) -> AppResult<Option<Snapshot>
     // The first kind found describes the copy best, and the rest is not read at all.
     let files = clipboard.read(CF_HDROP.0.into(), MAX_FILE_LIST_BYTES).map(|bytes| files::decode(&bytes));
     if let Some(files) = files.filter(|files| !files.is_empty()) {
-        return Ok(Some(Snapshot { files, source_application, ..Default::default() }));
+        return Ok(Some(Snapshot { files, source_application, sequence, ..Default::default() }));
     }
     let text = clipboard.read(CF_UNICODETEXT.0.into(), MAX_TEXT_BYTES).map(|bytes| decode_utf16(&bytes));
     if text.as_ref().is_none_or(|text| text.trim().is_empty()) {
         return Ok(Some(Snapshot {
             image: read_image(&clipboard),
             source_application,
+            sequence,
             ..Default::default()
         }));
     }
@@ -49,6 +51,7 @@ pub fn read(window: HWND, exclusions: &Exclusions) -> AppResult<Option<Snapshot>
         text,
         html: clipboard.read(format_id(HTML), MAX_HTML_BYTES).map(|bytes| decode_utf8(&bytes)),
         source_application,
+        sequence,
         ..Default::default()
     }))
 }

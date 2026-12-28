@@ -1,57 +1,50 @@
-import { Search } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type UIEvent } from "react";
-import { ItemTile } from "../../components/clipboard/ItemTile";
-import { ClipMark } from "../../components/ui/ClipMark";
+import { PanelLeft, Search } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Board, optionId } from "../../components/board/Board";
+import { directions, findItem, firstSelection, move, type Direction, type Selection } from "../../components/board/navigation";
+import { typeColumns, useBoard, type ColumnId } from "../../components/board/use-board";
+import { useView } from "../../components/board/use-view";
 import { Keycap } from "../../components/ui/Keycap";
-import { categorySections } from "../../sections";
 import { backend, errorMessage } from "../../services/backend";
-import { copiedAt, rowText } from "../../services/format";
-import type { HistorySection, ItemSummary } from "../../types";
-import { useQuickItems } from "./use-quick-items";
-
-const tabs = categorySections as { id: HistorySection; label: string }[];
-const optionId = (id: number) => `quick-${id}`;
+import type { ItemSummary } from "../../types";
+import { HeldPreview } from "./HeldPreview";
 
 /** The focus never leaves the search field. Every other control is reachable through keys handled there. */
 export function QuickAccess() {
-  const [section, setSection] = useState<HistorySection>("all");
   const [search, setSearch] = useState("");
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [picked, setPicked] = useState<Selection | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [isPreviewing, setIsPreviewing] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const { items, isLoaded, load, loadMore } = useQuickItems(section, search, setNotice);
-  const index = Math.min(selectedIndex, items.length - 1);
-  const selected: ItemSummary | undefined = items[index];
+  const { grids, showsHistory, toggleGrid, toggleHistory } = useView();
+  const gridSet = useMemo(() => new Set(grids), [grids]);
+  const ids = useMemo<ColumnId[]>(() => (showsHistory ? ["all", ...typeColumns] : typeColumns), [showsHistory]);
+  const { columns, isLoaded, load, loadMore } = useBoard(ids, search, setNotice);
+
+  // An item that was deleted or no longer matches gives way to the first one.
+  const selection = findItem(columns, picked) ? picked : firstSelection(columns);
+  const selected = findItem(columns, selection);
 
   const reload = useRef(load);
   reload.current = load;
 
   useEffect(() => {
-    const subscriptions = [
-      backend.onQuickOpened(() => {
-        setSearch("");
-        setSection("all");
-        setSelectedIndex(0);
-        setNotice(null);
-        input.current?.focus();
-        requestAnimationFrame(() => void backend.takeKeyboard().catch(() => {}));
-        list.current?.scrollTo({ top: 0 });
-        void reload.current();
-      }),
-      // Keeps the hidden popup current, so it opens with the newest copy already drawn.
-      backend.onItemAdded(() => void reload.current()),
-      backend.onItemUpdated(() => void reload.current()),
-      backend.onItemDeleted(() => void reload.current()),
-    ];
+    const opened = backend.onQuickOpened(() => {
+      setSearch("");
+      setPicked(null);
+      setNotice(null);
+      setIsPreviewing(false);
+      input.current?.focus();
+      requestAnimationFrame(() => void backend.takeKeyboard().catch(() => {}));
+      void reload.current();
+    });
+    const release = () => setIsPreviewing(false);
+    window.addEventListener("blur", release);
     return () => {
-      for (const subscription of subscriptions) void subscription.then((unlisten) => unlisten());
+      window.removeEventListener("blur", release);
+      void opened.then((unlisten) => unlisten());
     };
   }, []);
-
-  useEffect(() => {
-    if (selected) document.getElementById(optionId(selected.id))?.scrollIntoView({ block: "nearest" });
-  }, [selected]);
 
   const attempt = useCallback(async (action: () => Promise<unknown>) => {
     try {
@@ -69,27 +62,21 @@ export function QuickAccess() {
     });
   };
 
-  const changeSection = (id: HistorySection) => {
-    setSection(id);
-    setSelectedIndex(0);
-    input.current?.focus();
-  };
-
   const handleKey = (event: KeyboardEvent) => {
-    const step = (by: number) => setSelectedIndex(Math.min(Math.max(index + by, 0), Math.max(items.length - 1, 0)));
-    const current = tabs.findIndex((tab) => tab.id === section);
     if (event.nativeEvent.isComposing) return;
-    if (event.ctrlKey && event.key === "p") {
+    const go = (direction: Direction) => setPicked(move(columns, gridSet, selection, direction));
+    // With Ctrl or Shift, the arrow keys still edit the search.
+    const direction = event.ctrlKey || event.shiftKey ? undefined : directions[event.key];
+    if (event.key === "Alt") {
+      if (!event.repeat) setIsPreviewing(true);
+    } else if (direction) go(direction);
+    else if (event.ctrlKey && event.key === "p") {
       if (selected) void attempt(() => backend.setPinned(selected.id, !selected.isPinned));
-    } else if (event.ctrlKey && event.key === "f") {
-      input.current?.select();
-    } else if (event.key === "ArrowDown") step(1);
-    else if (event.key === "ArrowUp") step(-1);
-    else if (event.key === "PageDown") step(7);
-    else if (event.key === "PageUp") step(-7);
+    } else if (event.ctrlKey && event.key === "f") input.current?.select();
+    else if (event.ctrlKey && event.key === "h") toggleHistory();
     else if (event.key === "Enter") paste(selected, event.shiftKey);
     else if (event.key === "Escape") void attempt(backend.closeQuickAccess);
-    else if (event.key === "Tab") changeSection(tabs[(current + (event.shiftKey ? -1 : 1) + tabs.length) % tabs.length].id);
+    else if (event.key === "Tab") go(event.shiftKey ? "previous" : "next");
     // While there is text to the right of the cursor, Delete edits the search.
     else if (event.key === "Delete" && input.current?.selectionStart === search.length) {
       if (selected) void attempt(() => backend.deleteItem(selected.id));
@@ -97,14 +84,21 @@ export function QuickAccess() {
     event.preventDefault();
   };
 
-  const handleScroll = ({ currentTarget: element }: UIEvent<HTMLDivElement>) => {
-    if (element.scrollHeight - element.scrollTop - element.clientHeight < 200) void loadMore();
-  };
+  const isRightHalf = selection !== null && columns.findIndex((column) => column.id === selection.column) >= columns.length / 2;
 
   return (
-    <main className="flex h-full flex-col bg-page" onKeyDown={handleKey}>
-      <div className="flex h-14 flex-none items-center gap-3 px-5">
-        <Search size={18} strokeWidth={1.5} className="flex-none text-faint" aria-hidden="true" />
+    <main
+      className="relative flex h-full flex-col bg-page"
+      onKeyDown={handleKey}
+      onKeyUp={(event) => {
+        if (event.key !== "Alt") return;
+        // Windows would otherwise move the focus to the window menu.
+        event.preventDefault();
+        setIsPreviewing(false);
+      }}
+    >
+      <div className="flex h-16 flex-none items-center gap-3 border-b border-line pr-3 pl-5">
+        <Search size={20} strokeWidth={1.5} className="flex-none text-faint" aria-hidden="true" />
         <input
           ref={input}
           autoFocus
@@ -113,78 +107,49 @@ export function QuickAccess() {
           aria-label="Search history"
           aria-expanded="true"
           aria-controls="quick-list"
-          aria-activedescendant={selected && optionId(selected.id)}
+          aria-activedescendant={selection ? optionId(selection) : undefined}
           placeholder="Search"
           spellCheck={false}
           maxLength={200}
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
-            setSelectedIndex(0);
+            setPicked(null);
           }}
-          className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-faint"
+          className="min-w-0 flex-1 bg-transparent text-xl outline-none placeholder:text-faint"
         />
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="History column"
+          aria-pressed={showsHistory}
+          title={showsHistory ? "Hide the History column (Ctrl+H)" : "Show the History column (Ctrl+H)"}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={toggleHistory}
+          className={`grid size-9 flex-none place-items-center rounded-lg transition-colors hover:bg-raised ${showsHistory ? "text-ink" : "text-faint"}`}
+        >
+          <PanelLeft size={18} strokeWidth={1.5} />
+        </button>
       </div>
-      <div role="tablist" aria-label="Category" className="flex flex-none gap-1 border-y border-line px-3 py-2">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            tabIndex={-1}
-            aria-selected={tab.id === section}
-            onClick={() => changeSection(tab.id)}
-            className={`h-7 rounded-md px-3 text-[13px] transition-colors ${
-              tab.id === section ? "bg-raised font-medium text-ink" : "text-soft hover:text-ink"
-            }`}
-          >
-            {tab.id === "all" ? "All" : tab.label}
-          </button>
-        ))}
-      </div>
-      <div
-        ref={list}
-        id="quick-list"
-        role="listbox"
-        aria-label="Clipboard items"
-        tabIndex={-1}
-        onScroll={handleScroll}
-        // Keeps the caret in the search field when a row is clicked.
-        onMouseDown={(event) => event.preventDefault()}
-        className="min-h-0 flex-1 overflow-y-auto p-2"
-      >
-        {items.map((item, position) => (
-          <div
-            key={item.id}
-            id={optionId(item.id)}
-            role="option"
-            aria-selected={position === index}
-            // A list that appears or scrolls under a resting pointer also reports a move, but one of no distance.
-            onMouseMove={({ movementX, movementY }) => {
-              if (position !== index && (movementX !== 0 || movementY !== 0)) setSelectedIndex(position);
-            }}
-            onClick={(event) => paste(item, event.shiftKey)}
-            className={`flex h-11 items-center gap-3 rounded-lg px-3 ${position === index ? "bg-raised" : ""}`}
-          >
-            <ItemTile item={item} isSmall />
-            <span className={`min-w-0 flex-1 truncate ${item.category === "code" || item.category === "color" ? "font-mono text-[13px]" : ""}`}>
-              {rowText(item)}
-            </span>
-            {item.isPinned ? (
-              <>
-                <ClipMark className="h-5 flex-none text-moss" />
-                <span className="sr-only">Pinned</span>
-              </>
-            ) : (
-              <span className="flex-none text-xs text-faint">{copiedAt(item.lastCopiedAt)}</span>
-            )}
-          </div>
-        ))}
-        {isLoaded && items.length === 0 && (
-          <p className="pt-24 text-center text-soft">{search ? "No matches" : "Nothing saved here yet"}</p>
-        )}
-      </div>
-      <footer className="flex h-10 flex-none items-center gap-4 border-t border-line px-5 text-xs text-faint">
+      {columns.length > 0 ? (
+        // Keeps the caret in the search field when an item is clicked.
+        <div className="flex min-h-0 flex-1" onMouseDown={(event) => event.preventDefault()}>
+          <Board
+            id="quick-list"
+            columns={columns}
+            grids={gridSet}
+            selection={selection}
+            onToggleGrid={toggleGrid}
+            onLoadMore={loadMore}
+            onItemHover={setPicked}
+            onItemClick={(_, item, event) => paste(item, event.shiftKey)}
+          />
+        </div>
+      ) : (
+        <p className="grid flex-1 place-items-center text-soft">{isLoaded && (search ? "No matches" : "Nothing saved here yet")}</p>
+      )}
+      {isPreviewing && selected && <HeldPreview key={selected.id} id={selected.id} side={isRightHalf ? "left" : "right"} />}
+      <footer className="flex h-10 flex-none items-center gap-5 overflow-hidden border-t border-line px-5 text-xs whitespace-nowrap text-faint">
         {notice ? (
           <p role="status" className="text-ink">
             {notice}
@@ -193,7 +158,8 @@ export function QuickAccess() {
           <>
             <Hint keys={["Enter"]}>Paste</Hint>
             <Hint keys={["Shift", "Enter"]}>Without formatting</Hint>
-            <Hint keys={["Tab"]}>Category</Hint>
+            <Hint keys={["Tab"]}>Next column</Hint>
+            <Hint keys={["Alt"]}>Hold to preview</Hint>
             <Hint keys={["Ctrl", "P"]}>{selected?.isPinned ? "Unpin" : "Pin"}</Hint>
             <Hint keys={["Esc"]}>Close</Hint>
           </>

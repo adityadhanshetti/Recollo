@@ -2,7 +2,8 @@
 
 An offline clipboard manager for Windows 10 and 11, built with Tauri 2, Rust, React and SQLite.
 
-- Saves text, code, links, colors, images and file references as you copy them, in a local database
+- Saves text, code, links, colors, media and file references as you copy them, in a local database
+- Shows one column for each type, and each type has its own look
 - `Alt+V` opens a popup in any program: type to search, `Enter` pastes
 - Pins, collections and saved snippets stay when older history is cleaned up
 - Skips copies that a program marks as private, excluded programs, and common API key formats
@@ -10,7 +11,7 @@ An offline clipboard manager for Windows 10 and 11, built with Tauri 2, Rust, Re
 
 ## Install
 
-Run `Recollo_0.1.1_x64-setup.exe`. It needs no admin rights. The file is not code signed, so Windows SmartScreen may
+Run `Recollo_0.2.0_x64-setup.exe`. It needs no admin rights. The file is not code signed, so Windows SmartScreen may
 warn about it. Windows 11 includes the WebView2 Runtime that Recollo draws its window with. On a Windows 10 computer
 without it, the installer downloads it from Microsoft, which is the only step that needs the internet.
 
@@ -19,13 +20,18 @@ without it, the installer downloads it from Microsoft, which is the only step th
 | Key | Action |
 | --- | --- |
 | `Alt+V` | Open or close. Change it in Settings |
-| `Up`, `Down`, `Page Up`, `Page Down` | Move |
+| `Up`, `Down`, `Page Up`, `Page Down` | Move in a column |
+| `Left`, `Right` | Move between columns, or between items in a grid |
 | `Enter` | Paste into the program you came from |
 | `Shift+Enter` | Paste without formatting. Files paste as paths |
-| `Tab`, `Shift+Tab` | Change category |
+| `Tab`, `Shift+Tab` | Go to the top of the next or previous column |
+| Hold `Alt` | Show the whole item |
+| `Ctrl+H` | Show or hide the History column |
 | `Ctrl+P` | Pin or unpin |
 | `Delete` | Delete, when the cursor is at the end of the search |
 | `Escape` | Close |
+
+Drag an edge of the popup to resize it. It keeps that size.
 
 Windows does not let a normal program type into one that runs as administrator. Recollo then copies the item and asks
 you to press `Ctrl+V`.
@@ -67,7 +73,7 @@ from `npm run tauri build -- --debug --no-bundle`, and need Python 3.
 | --- | --- |
 | `engine.py` | Capture, duplicates, contention, size limits, crash and shutdown |
 | `media.py` | Images and files, also from other Windows programs |
-| `popup.py` | Shortcut, focus and pasting into another window |
+| `popup.py` | Shortcut, focus, resizing and pasting into another window |
 | `app.mjs` | The dashboard, collections, exclusions, restart and restore |
 | `network.ps1` | That no process of the release build connects to another computer |
 | `installer.ps1` | Install, upgrade and uninstall. Needs two installers with different versions |

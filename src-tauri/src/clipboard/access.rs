@@ -6,8 +6,8 @@ use windows::{
         Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND},
         System::{
             DataExchange::{
-                CloseClipboard, EmptyClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard,
-                RegisterClipboardFormatW, SetClipboardData,
+                CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber,
+                IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
             },
             Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE},
         },
@@ -28,6 +28,21 @@ const OPEN_ATTEMPTS: u64 = 10;
 /// Registered formats keep one number per Windows session, so asking again is cheap and safe.
 pub fn format_id(name: PCWSTR) -> u32 {
     unsafe { RegisterClipboardFormatW(name) }
+}
+
+/// Changes with every copy in any program.
+pub fn sequence() -> u32 {
+    unsafe { GetClipboardSequenceNumber() }
+}
+
+/// Empties the clipboard, unless something else was copied since.
+pub fn clear_if_unchanged(sequence_then: u32) -> AppResult<()> {
+    let clipboard = OpenedClipboard::open(HWND::default())?;
+    // Nobody else can change it while it is open.
+    if sequence() == sequence_then {
+        clipboard.clear()?;
+    }
+    Ok(())
 }
 
 /// The open clipboard. Dropping it always closes the clipboard again.

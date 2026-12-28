@@ -1,7 +1,8 @@
 # Watches every process Recollo starts for connections that leave this computer.
 # Usage: network.ps1 [-Exe recollo.exe] [-Seconds 40] [-FreshProfile]
-param([string]$Exe = 'D:\Recollo\src-tauri\target\release\recollo.exe', [int]$Seconds = 40, [switch]$FreshProfile)
-if (Get-Process recollo -ErrorAction SilentlyContinue) { 'Quit Recollo first'; exit 2 }
+param([string]$Exe = 'D:\Recollo\src-tauri\target\release\recollo.exe', [int]$Seconds = 40, [switch]$FreshProfile, [switch]$Isolated)
+# -Isolated is for a copy built with its own identifier, which can run beside an installed Recollo.
+if (-not $Isolated -and (Get-Process recollo -ErrorAction SilentlyContinue)) { 'Quit Recollo first'; exit 2 }
 $browserProfile = "$env:LOCALAPPDATA\app.recollo.desktop\EBWebView"
 if ($FreshProfile -and (Test-Path $browserProfile)) { Remove-Item -Recurse -Force $browserProfile }
 $app = Start-Process $Exe -PassThru; $clock = [Diagnostics.Stopwatch]::StartNew()

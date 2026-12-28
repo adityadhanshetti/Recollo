@@ -17,6 +17,16 @@ pub enum Theme {
     Dark,
 }
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CodeTheme {
+    #[default]
+    Moss,
+    Harbor,
+    Ember,
+    Plain,
+}
+
 pub const HISTORY_LIMITS: std::ops::RangeInclusive<u32> = 10..=10_000;
 pub const IMAGE_STORAGE: std::ops::RangeInclusive<u32> = 50..=50_000;
 pub const MAX_RETENTION_DAYS: u32 = 3650;
@@ -84,6 +94,17 @@ settings! {
     /// Space for saved images, in megabytes.
     image_storage: u32 = 500, if |size| IMAGE_STORAGE.contains(size);
     skip_known_keys: bool = true, if |_| true;
+    /// Empties the clipboard 90 seconds after a key was copied that Recollo skipped.
+    clear_known_keys: bool = false, if |_| true;
+    /// Pastes and copies links from the history without their tracking parameters.
+    clean_links: bool = true, if |_| true;
+    /// Sites whose links are never saved.
+    excluded_links: Vec<String> = Vec::new(),
+        if |links| links.len() <= 200 && links.iter().all(|link| (1..=200).contains(&link.trim().len()));
+    code_theme: CodeTheme = CodeTheme::Moss, if |_| true;
+    /// Size of the popup in logical pixels, kept when someone resizes it.
+    quick_width: u32 = 1120, if |width| (560..=4000).contains(width);
+    quick_height: u32 = 520, if |height| (320..=2400).contains(height);
     shortcut: String = "Alt+V".into(), if |text| shortcuts::parse(text).is_some();
 }
 

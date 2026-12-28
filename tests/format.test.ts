@@ -2,11 +2,11 @@ import { expect, test } from "vitest";
 import { applicationName, copiedAt, fileSize, linkHost, rowText } from "../src/services/format";
 
 test("rows show the most telling line", () => {
-  expect(rowText({ hasFiles: true, category: "file", excerpt: "C:\\a\\b.pdf" })).toBe("b.pdf");
-  expect(rowText({ hasFiles: true, category: "file", excerpt: "C:\\a\\\nD:\\c.txt\nD:\\d.txt" })).toBe("a and 2 more");
-  expect(rowText({ hasFiles: true, category: "image", excerpt: "C:\\a\\photo.jpg" })).toBe("photo.jpg");
-  expect(rowText({ hasFiles: false, category: "code", excerpt: '{\n  "a": 1\n}' })).toBe('{ "a": 1 }');
-  expect(rowText({ hasFiles: false, category: "text", excerpt: "\n\n  first\nsecond" })).toBe("first");
+  expect(rowText({ fileCount: 1, category: "file", excerpt: "C:\\a\\b.pdf" })).toBe("b.pdf");
+  expect(rowText({ fileCount: 1, category: "file", excerpt: "C:\\a\\\nD:\\c.txt\nD:\\d.txt" })).toBe("a, c.txt, d.txt");
+  expect(rowText({ fileCount: 1, category: "image", excerpt: "C:\\a\\photo.jpg" })).toBe("photo.jpg");
+  expect(rowText({ fileCount: 0, category: "code", excerpt: '{\n  "a": 1\n}' })).toBe('{ "a": 1 }');
+  expect(rowText({ fileCount: 0, category: "text", excerpt: "\n\n  first\nsecond" })).toBe("first");
 });
 
 test("labels", () => {

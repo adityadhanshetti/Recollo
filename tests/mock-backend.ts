@@ -9,6 +9,12 @@ export const defaultSettings: Settings = {
   retentionDays: 0,
   imageStorage: 500,
   skipKnownKeys: true,
+  clearKnownKeys: false,
+  cleanLinks: true,
+  excludedLinks: [],
+  codeTheme: "moss",
+  quickWidth: 1120,
+  quickHeight: 520,
   shortcut: "Alt+V",
 };
 
@@ -23,7 +29,7 @@ export function makeItem(id: number, changes: Partial<ItemSummary> = {}): ItemSu
     lastCopiedAt: id,
     copyCount: 1,
     isPinned: false,
-    hasFiles: false,
+    fileCount: 0,
     ...changes,
   };
 }
@@ -72,6 +78,8 @@ export class MockBackend {
       const { cursor, search = "" } = query;
       const matching = [...this.items]
         .filter((item) => item.excerpt.includes(search))
+        .filter((item) => query.pinned === undefined || item.isPinned === query.pinned)
+        .filter((item) => ["all", "pinned", { link: "links", image: "images", file: "files", color: "colors" }[item.category as string] ?? item.category].includes(query.section))
         .sort((a, b) => b.lastCopiedAt - a.lastCopiedAt || b.id - a.id)
         .filter((item) => !cursor || item.lastCopiedAt < cursor.lastCopiedAt);
       const items = matching.slice(0, this.pageSize);
@@ -81,7 +89,7 @@ export class MockBackend {
     get_clipboard_item: ({ id }: { id: number }) => {
       const item = this.items.find((candidate) => candidate.id === id);
       if (!item) throw { code: "item_not_found", message: "Gone" };
-      return { ...item, text: item.excerpt, isTruncated: false, characterCount: item.excerpt.length, hasFormatting: false, files: [], fileCount: 0, collections: [] };
+      return { ...item, text: item.excerpt, isTruncated: false, characterCount: item.excerpt.length, hasFormatting: false, files: item.fileCount > 0 ? item.excerpt.split("\n").map((path) => ({ path, availability: "available", isFolder: false, byteSize: 2000 })) : [], collections: [] };
     },
   };
 }

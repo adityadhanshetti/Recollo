@@ -5,8 +5,21 @@ export interface Rgb {
   alpha: number;
 }
 
-/** CSS has no `cmyk()`, so it is converted before the browser sees it. */
+/** Notations that CSS does not have are converted before the browser sees them. */
 export function cssColor(text: string): string {
+  const packed = /^Color\(\s*0x([0-9a-f]{2})?([0-9a-f]{6})\s*\)$/i.exec(text.trim());
+  if (packed) return `#${packed[2]}${packed[1] ?? ""}`;
+  const named = /^(?:UIColor|NSColor|Color)\((.+)\)$/.exec(text.trim());
+  if (named) {
+    const [red, green, blue, alpha = 1] = named[1].split(",").map((part) => parseFloat(part.split(":")[1]));
+    return `rgb(${[red, green, blue].map((value) => Math.round(value * 255)).join(" ")} / ${alpha})`;
+  }
+  const hsv = /^hs[vb]\((.+)\)$/i.exec(text.trim());
+  if (hsv) {
+    const [hue, saturation, value] = hsv[1].split(/[\s,/]+/).filter(Boolean).map(parseFloat);
+    // HWB measures the same thing: how much white and how much black is mixed in.
+    return `hwb(${hue} ${((100 - saturation) * value) / 100}% ${100 - value}%)`;
+  }
   const cmyk = /^(?:device-)?cmyk\((.+)\)$/i.exec(text.trim());
   if (!cmyk) return text.trim();
   const [cyan, magenta, yellow, key] = cmyk[1]
@@ -41,7 +54,15 @@ export function notations(color: Rgb): { name: string; value: string }[] {
     { name: "RGB", value: `rgb(${channels.join(" ")}${opacity})` },
     { name: "HSL", value: `hsl(${hsl(channels)}${opacity})` },
     { name: "OKLCH", value: `oklch(${oklch(channels)}${opacity})` },
+    { name: "CMYK", value: `cmyk(${cmyk(channels)})` },
+    { name: "Swift", value: `Color(${["red", "green", "blue"].map((name, index) => `${name}: ${Number((channels[index] / 255).toFixed(3))}`).join(", ")})` },
   ];
+}
+
+function cmyk(channels: number[]): string {
+  const lightest = Math.max(...channels);
+  const inks = channels.map((channel) => (lightest === 0 ? 0 : 1 - channel / lightest));
+  return [...inks, 1 - lightest / 255].map((ink) => `${Math.round(ink * 100)}%`).join(", ");
 }
 
 function hsl(channels: number[]): string {

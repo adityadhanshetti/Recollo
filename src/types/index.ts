@@ -1,5 +1,7 @@
 export type Theme = "system" | "light" | "dark";
 
+export type CodeTheme = "moss" | "harbor" | "ember" | "plain";
+
 export interface Settings {
   theme: Theme;
   closeToTray: boolean;
@@ -9,6 +11,14 @@ export interface Settings {
   /** Megabytes. */
   imageStorage: number;
   skipKnownKeys: boolean;
+  clearKnownKeys: boolean;
+  cleanLinks: boolean;
+  /** Sites such as `example.com` whose links are never saved. */
+  excludedLinks: string[];
+  codeTheme: CodeTheme;
+  /** Logical pixels. */
+  quickWidth: number;
+  quickHeight: number;
   shortcut: string;
 }
 
@@ -75,8 +85,8 @@ export interface ItemSummary {
   lastCopiedAt: number;
   copyCount: number;
   isPinned: boolean;
-  /** Copied as files. Pictures can be either files or image data. */
-  hasFiles: boolean;
+  /** How many files were copied together. Pictures can be files or image data, which counts as 0. */
+  fileCount: number;
 }
 
 export interface HistoryPage {
@@ -99,7 +109,6 @@ export interface ItemDetail extends ItemSummary {
   hasFormatting: boolean;
   /** At most the first 100 files. `fileCount` has the full number. */
   files: FileReference[];
-  fileCount: number;
   /** Ids of the collections that hold this item. */
   collections: number[];
 }

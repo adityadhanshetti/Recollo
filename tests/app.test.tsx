@@ -16,6 +16,7 @@ beforeEach(() => {
   vi.spyOn(Element.prototype, "clientHeight", "get").mockReturnValue(600);
   vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(400);
   Element.prototype.scrollTo = () => {};
+  Element.prototype.scrollIntoView = () => {};
   backend = new MockBackend();
   backend.install();
 });
@@ -42,6 +43,7 @@ test("moves between sections and shows their counts", async () => {
 test("the list works with the keyboard alone", async () => {
   backend.items = [makeItem(1), makeItem(2), makeItem(3)];
   render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Text" }));
   const list = await screen.findByRole("listbox");
   const selected = () => screen.getByRole("option", { selected: true }).textContent;
   await waitFor(() => expect(selected()).toContain("item 3"));
@@ -139,4 +141,36 @@ test("creates a collection, opens it and saves a snippet", async () => {
   fireEvent.change(screen.getByRole("textbox", { name: "New snippet in Work" }), { target: { value: "Best regards" } });
   fireEvent.click(screen.getByRole("button", { name: "Save snippet" }));
   await waitFor(() => expect(backend.argsOf("create_snippet")).toEqual([{ collectionId: 4, text: "Best regards" }]));
+});
+
+test("a copy of several pictures shows each of them", async () => {
+  const names = ["one.jpg", "two.png", "three.webp"];
+  backend.items = [makeItem(1, { category: "image", fileCount: 3, excerpt: names.map((name) => `C:\\pictures\\${name}`).join("\n") })];
+  render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "Media" }));
+  const row = await screen.findByRole("option");
+  expect(row.textContent).toContain("one.jpg, two.png, three.webp");
+  expect(row.textContent).toContain("3 images");
+  const preview = await screen.findByRole("region", { name: "Preview" });
+  await waitFor(() => expect(preview.querySelectorAll('img[src*="/file/1/"]').length).toBe(3));
+  names.forEach((name) => expect(preview.textContent).toContain(name));
+});
+
+test("the board has a column for each type that was copied", async () => {
+  backend.items = [
+    makeItem(1, { category: "link", excerpt: "https://www.example.com/guides/tie-a-knot?utm_source=x" }),
+    makeItem(2, { category: "color", excerpt: "#536b45" }),
+    makeItem(3, { excerpt: "plain words" }),
+  ];
+  render(<App />);
+  await screen.findByText("plain words");
+  expect(screen.getAllByRole("group").map((group) => group.getAttribute("aria-label"))).toEqual(["Text", "Links", "Colors"]);
+  expect(screen.getByText("Tie a knot")).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "Preview" })).toBeNull();
+  fireEvent.keyDown(screen.getByLabelText("Columns"), { key: "ArrowRight" });
+  fireEvent.keyDown(screen.getByLabelText("Columns"), { key: "ArrowRight" });
+  expect(screen.getByRole("option", { selected: true }).textContent).toContain("Tie a knot");
+  await screen.findByRole("region", { name: "Preview" });
+  fireEvent.keyDown(window, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Preview" })).toBeNull());
 });

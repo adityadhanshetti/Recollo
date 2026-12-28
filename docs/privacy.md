@@ -19,13 +19,22 @@ does not check network locations, because that would contact another computer.
 For copied picture files, Recollo also stores a small preview of the first one it can read. It does not read pictures on
 network drives or files that OneDrive has not downloaded.
 
+For other local files, Windows supplies the icon, and for videos a frame. Windows opens a video to make its frame.
+
 ## What is not stored
 
 - Copies that a program marks as private, which many password managers do
 - Copies made in an excluded program. Common password managers are on that list from the start
 - Private keys and API keys in some well-known formats, while that setting is on
+- Links to sites you exclude
 - Text over 8 MB and images over 160 MB
 - Anything while monitoring is paused. A pause lasts until you resume, also after a restart
+
+Recollo can also empty the clipboard 90 seconds after it skipped such a key, unless you copied something else. This is
+off until you turn it on, and it does not remove the key from the Windows clipboard history (`Win+V`).
+
+Links are saved as you copied them. Known tracking parts are left out when Recollo copies or pastes a link, unless you
+turn that off.
 
 Recollo cannot recognize passwords. A password copied from a web page or a note is saved like any other text.
 

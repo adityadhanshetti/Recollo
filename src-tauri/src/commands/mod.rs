@@ -8,6 +8,7 @@ pub use backups::*;
 pub use organize::*;
 
 use crate::{
+    capture_policy,
     clipboard::{self, ClipboardPayload},
     entitlements::Features,
     error::{AppError, AppResult},
@@ -60,8 +61,19 @@ pub async fn get_clipboard_item(state: State<'_, AppState>, id: i64) -> AppResul
 
 #[tauri::command]
 pub async fn copy_clipboard_item(app: AppHandle, state: State<'_, AppState>, id: i64) -> AppResult<()> {
-    let payload = state.repository.payload(id).await?;
+    let payload = with_clean_link(state.repository.payload(id).await?, &state);
     write_clipboard(&app, payload).await
+}
+
+/// The history keeps every link as it was copied. Only what leaves it is cleaned.
+fn with_clean_link(mut payload: ClipboardPayload, state: &AppState) -> ClipboardPayload {
+    if state.settings.current().clean_links {
+        if let Some(link) = payload.text.as_deref().and_then(capture_policy::without_tracking) {
+            // The formatted version would still hold the long address.
+            payload = ClipboardPayload { text: Some(link), ..Default::default() };
+        }
+    }
+    payload
 }
 
 /// Large images take a while to convert, so this runs on a thread that may wait.
@@ -79,7 +91,7 @@ pub async fn paste_clipboard_item(
     id: i64,
     as_plain_text: bool,
 ) -> AppResult<PasteOutcome> {
-    let mut payload = state.repository.payload(id).await?;
+    let mut payload = with_clean_link(state.repository.payload(id).await?, &state);
     if as_plain_text {
         payload.html = None;
         if !payload.files.is_empty() {

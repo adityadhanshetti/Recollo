@@ -5,8 +5,9 @@ import { ShortcutField } from "../../components/ui/ShortcutField";
 import { backend } from "../../services/backend";
 import { useAppStore } from "../../stores/app-store";
 import { attempt } from "../../stores/collection-store";
-import type { AppInfo, Settings, Theme } from "../../types";
+import type { AppInfo, CodeTheme, Settings, Theme } from "../../types";
 import { BackupSettings } from "./BackupSettings";
+import { ExcludedLinks } from "./ExcludedLinks";
 import { ExcludedPrograms } from "./ExcludedPrograms";
 import { Group, Row, SwitchRow } from "./parts";
 
@@ -14,6 +15,13 @@ const themes: { value: Theme; label: string }[] = [
   { value: "system", label: "System" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
+];
+
+const codeThemes: { value: CodeTheme; label: string }[] = [
+  { value: "moss", label: "Moss" },
+  { value: "harbor", label: "Harbor" },
+  { value: "ember", label: "Ember" },
+  { value: "plain", label: "Plain" },
 ];
 
 interface GroupProps {
@@ -66,6 +74,11 @@ function GeneralSettings({ settings, info, update }: GroupProps) {
           <Segmented value={settings.theme} options={themes} labelledBy={titleId} onChange={(theme) => void update({ theme })} />
         )}
       </Row>
+      <Row title="Code colors" detail="Used wherever Recollo shows code">
+        {(titleId) => (
+          <Segmented value={settings.codeTheme} options={codeThemes} labelledBy={titleId} onChange={(codeTheme) => void update({ codeTheme })} />
+        )}
+      </Row>
       <Row
         title="Quick access shortcut"
         detail={
@@ -82,6 +95,12 @@ function GeneralSettings({ settings, info, update }: GroupProps) {
           />
         )}
       </Row>
+      <SwitchRow
+        title="Clean links"
+        detail="Leaves out tracking parts such as utm_source when you copy or paste a link from Recollo"
+        checked={settings.cleanLinks}
+        onChange={(cleanLinks) => void update({ cleanLinks })}
+      />
       <SwitchRow
         title="Start with Windows"
         detail="Recollo starts in the system tray when you sign in"
@@ -113,7 +132,14 @@ function PrivacySettings({ settings, update }: GroupProps) {
         checked={settings.skipKnownKeys}
         onChange={(skipKnownKeys) => void update({ skipKnownKeys })}
       />
+      <SwitchRow
+        title="Clear skipped keys from the clipboard"
+        detail="Empties the clipboard 90 seconds after a key was skipped, unless you copied something else"
+        checked={settings.clearKnownKeys}
+        onChange={(clearKnownKeys) => void update({ clearKnownKeys })}
+      />
       <ExcludedPrograms />
+      <ExcludedLinks links={settings.excludedLinks} onChange={(excludedLinks) => update({ excludedLinks })} />
     </Group>
   );
 }
@@ -148,7 +174,7 @@ function HistorySettings({ settings, info, update }: GroupProps) {
           />
         )}
       </Row>
-      <Row title="Space for images" detail="The oldest images make room for new ones">
+      <Row title="Space for media" detail="The oldest saved pictures make room for new ones">
         {(titleId, detailId) => (
           <NumberField
             value={settings.imageStorage}

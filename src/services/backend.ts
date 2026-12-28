@@ -10,6 +10,10 @@ const on = <Payload>(event: string, handler: (payload: Payload) => void): Promis
 export const imageUrl = (item: ItemSummary, size: "image" | "thumbnail") =>
   `http://recollo.localhost/${size}/${item.id}?v=${item.firstCopiedAt}`;
 
+/** A small picture of one copied file, by its position in the copy. */
+export const fileImageUrl = (item: ItemSummary, position: number) =>
+  `http://recollo.localhost/file/${item.id}/${position}?v=${item.firstCopiedAt}`;
+
 /** The only module that talks to Rust. */
 export const backend = {
   getAppInfo: () => invoke<AppInfo>("get_app_info"),

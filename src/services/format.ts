@@ -1,4 +1,5 @@
 import type { ItemSummary } from "../types";
+import { mediaKind } from "./media";
 
 const languageNames: Record<string, string> = {
   bash: "Shell",
@@ -67,6 +68,7 @@ export function fileName(path: string): string {
 }
 
 export function fileSize(bytes: number): string {
+  if (bytes === 1) return "1 byte";
   const units = ["bytes", "KB", "MB", "GB", "TB"];
   let value = bytes;
   let unit = 0;
@@ -77,16 +79,26 @@ export function fileSize(bytes: number): string {
   return `${value.toLocaleString(undefined, { maximumFractionDigits: value < 10 && unit > 0 ? 1 : 0 })} ${units[unit]}`;
 }
 
+/** For copies of several files, such as "3 images". */
+export function fileCountLabel(item: Pick<ItemSummary, "category" | "excerpt" | "fileCount">): string {
+  const paths = item.excerpt.split("\n").slice(0, item.fileCount);
+  // The last path can be cut off.
+  const known = item.excerpt.length < excerptLength ? paths : paths.slice(0, -1);
+  const isPictures = item.category === "image" && known.every((path) => mediaKind(path) === "picture");
+  return `${item.fileCount.toLocaleString()} ${isPictures ? "images" : "files"}`;
+}
+
 /** Excerpts end after this many characters. */
 const excerptLength = 400;
 
 /** One line for a row. Code keeps going past its first line, which is often only a bracket. */
-export function rowText(item: Pick<ItemSummary, "category" | "excerpt" | "hasFiles">): string {
+export function rowText(item: Pick<ItemSummary, "category" | "excerpt" | "fileCount">): string {
   const text = item.excerpt.trim();
   const lines = text.split(/\r?\n/);
-  if (item.hasFiles) {
-    const others = item.excerpt.length < excerptLength ? `${lines.length - 1} more` : "others";
-    return fileName(lines[0]) + (lines.length > 1 ? ` and ${others}` : "");
+  if (item.fileCount > 0) {
+    // The excerpt may end in the middle of a path.
+    const whole = lines.length > 1 && item.excerpt.length >= excerptLength ? lines.slice(0, -1) : lines;
+    return whole.map(fileName).join(", ");
   }
   return (item.category === "code" ? text.replace(/\s+/g, " ") : lines[0]).slice(0, 200);
 }

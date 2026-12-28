@@ -2,7 +2,6 @@ import { emit } from "@tauri-apps/api/event";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { QuickAccess } from "../src/features/quick-access/QuickAccess";
-import type { HistoryQuery } from "../src/types";
 import { makeItem, MockBackend } from "./mock-backend";
 
 let backend: MockBackend;
@@ -14,11 +13,6 @@ beforeEach(() => {
   Element.prototype.scrollTo = () => {};
   backend = new MockBackend();
   backend.items = [makeItem(1, { isPinned: true }), makeItem(2), makeItem(3)];
-  const original = backend.commands.get_clipboard_history;
-  backend.overrides.get_clipboard_history = (args: { query: HistoryQuery }) => {
-    const page = original(args as never) as { items: { isPinned: boolean }[] };
-    return { ...page, items: page.items.filter((item) => item.isPinned === args.query.pinned) };
-  };
   backend.overrides.paste_clipboard_item = () => "pasted";
   backend.install();
 });
@@ -28,19 +22,44 @@ afterEach(async () => {
   await backend.uninstall();
 });
 
-test("pinned items come first and Enter pastes the selection", async () => {
+test("the newest copy is selected, pinned items are above it, and Enter pastes", async () => {
   render(<QuickAccess />);
-  await waitFor(() => expect(selected()).toContain("item 1"));
+  await waitFor(() => expect(selected()).toContain("item 3"));
+  fireEvent.keyDown(field(), { key: "ArrowUp" });
+  expect(selected()).toContain("item 1");
   fireEvent.keyDown(field(), { key: "ArrowDown" });
-  expect(selected()).toContain("item 3");
+  fireEvent.keyDown(field(), { key: "ArrowDown" });
+  expect(selected()).toContain("item 2");
   fireEvent.keyDown(field(), { key: "Enter" });
   fireEvent.keyDown(field(), { key: "Enter", shiftKey: true });
   await waitFor(() =>
     expect(backend.argsOf("paste_clipboard_item")).toEqual([
-      { id: 3, asPlainText: false },
-      { id: 3, asPlainText: true },
+      { id: 2, asPlainText: false },
+      { id: 2, asPlainText: true },
     ]),
   );
+});
+
+test("arrows and Tab move between the columns of each type", async () => {
+  backend.items = [makeItem(1, { category: "color", excerpt: "#536b45" }), makeItem(2, { category: "code", excerpt: "let a = 1;", language: "rust" }), makeItem(3)];
+  render(<QuickAccess />);
+  await screen.findAllByRole("option");
+  const column = () => screen.getByRole("option", { selected: true }).closest('[role="group"]')?.getAttribute("aria-label");
+  expect(column()).toBe("History");
+  const visited = ["ArrowRight", "Tab", "ArrowRight", "ArrowRight", "ArrowLeft"].map((key) => {
+    fireEvent.keyDown(field(), { key });
+    return column();
+  });
+  expect(visited).toEqual(["Text", "Code", "Colors", "Colors", "Code"]);
+});
+
+test("holding Alt shows the whole item", async () => {
+  render(<QuickAccess />);
+  await screen.findAllByRole("option");
+  fireEvent.keyDown(field(), { key: "Alt" });
+  expect((await screen.findByRole("region", { name: "Preview" })).textContent).toContain("item 3");
+  fireEvent.keyUp(field(), { key: "Alt" });
+  expect(screen.queryByRole("region", { name: "Preview" })).toBeNull();
 });
 
 test("explains when the item could only be copied", async () => {
@@ -51,17 +70,15 @@ test("explains when the item could only be copied", async () => {
   expect((await screen.findByRole("status")).textContent).toContain("Ctrl+V");
 });
 
-test("keys pin, delete, change category and close", async () => {
+test("keys pin, delete, and close", async () => {
   render(<QuickAccess />);
   await screen.findAllByRole("option");
   fireEvent.keyDown(field(), { key: "p", ctrlKey: true });
   fireEvent.keyDown(field(), { key: "Delete" });
-  fireEvent.keyDown(field(), { key: "Tab" });
   fireEvent.keyDown(field(), { key: "Escape" });
-  expect(screen.getByRole("tab", { selected: true }).textContent).toBe("Text");
   await waitFor(() => expect(backend.argsOf("close_quick_access")).toHaveLength(1));
-  expect(backend.argsOf("set_item_pinned")).toEqual([{ id: 1, isPinned: false }]);
-  expect(backend.argsOf("delete_clipboard_item")).toEqual([{ id: 1 }]);
+  expect(backend.argsOf("set_item_pinned")).toEqual([{ id: 3, isPinned: true }]);
+  expect(backend.argsOf("delete_clipboard_item")).toEqual([{ id: 3 }]);
 });
 
 test("Delete edits the search while there is text after the cursor", async () => {

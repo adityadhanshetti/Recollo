@@ -1,13 +1,23 @@
 use tauri::{
-    window::Color, AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow, Window, WindowEvent,
+    window::Color, AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, WebviewWindow,
+    Window, WindowEvent,
 };
 
-use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+use windows::Win32::UI::{
+    Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON},
+    WindowsAndMessaging::GetForegroundWindow,
+};
 
-use crate::{error::AppResult, settings::Theme, AppState};
+use crate::{
+    error::AppResult,
+    settings::{SettingsPatch, Theme},
+    AppState,
+};
 
 pub const MAIN: &str = "main";
 pub const QUICK: &str = "quick";
+/// Free space around the popup on small screens.
+const SCREEN_MARGIN: f64 = 32.0;
 
 /// Shows the dashboard and brings it forward, also when it is minimized or hidden in the tray.
 pub fn show_main(app: &AppHandle) -> AppResult<()> {
@@ -47,6 +57,7 @@ pub fn toggle_quick_access(app: &AppHandle) {
         return;
     }
     app.state::<AppState>().paste.remember_target();
+    apply_size(app, &window);
     // Without a cursor position the popup opens where it was last time.
     let _ = place_near_top(app, &window);
     let _ = show_quick_access(&window);
@@ -66,6 +77,41 @@ pub fn close_quick_access(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(QUICK) {
         let _ = window.hide();
     }
+}
+
+/// Uses the size someone chose, as far as the screen allows.
+fn apply_size(app: &AppHandle, window: &WebviewWindow) {
+    let settings = app.state::<AppState>().settings.current();
+    let (mut width, mut height) = (f64::from(settings.quick_width), f64::from(settings.quick_height));
+    let monitor = app.cursor_position().and_then(|cursor| app.monitor_from_point(cursor.x, cursor.y));
+    if let Ok(Some(monitor)) = monitor {
+        let area = monitor.work_area().size.to_logical::<f64>(monitor.scale_factor());
+        width = width.min(area.width - SCREEN_MARGIN);
+        height = height.min(area.height - SCREEN_MARGIN);
+    }
+    let _ = window.set_size(LogicalSize::new(width, height));
+}
+
+/// Remembers the size after someone dragged an edge of the popup.
+fn keep_size(app: &AppHandle, window: &Window, size: PhysicalSize<u32>) {
+    // Sizes set by Recollo itself arrive here too, and can be smaller than the chosen one.
+    if !is_mouse_down() || !window.is_visible().unwrap_or(false) {
+        return;
+    }
+    let size = size.to_logical::<f64>(window.scale_factor().unwrap_or(1.0));
+    let patch = SettingsPatch {
+        quick_width: Some(size.width.round() as u32),
+        quick_height: Some(size.height.round() as u32),
+        ..Default::default()
+    };
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let _ = app.state::<AppState>().settings.update(patch).await;
+    });
+}
+
+fn is_mouse_down() -> bool {
+    unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0 }
 }
 
 fn place_near_top(app: &AppHandle, window: &WebviewWindow) -> AppResult<()> {
@@ -94,6 +140,7 @@ pub fn handle_event(window: &Window, event: &WindowEvent) {
             WindowEvent::Focused(false) if !is_foreground(window) => {
                 let _ = window.hide();
             }
+            WindowEvent::Resized(size) => keep_size(window.app_handle(), window, *size),
             // Alt+F4 must not destroy the popup, which stays loaded to open quickly.
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();

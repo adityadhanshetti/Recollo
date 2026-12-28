@@ -2,8 +2,10 @@ import { useEffect } from "react";
 import { Sidebar } from "./components/sidebar/Sidebar";
 import { ErrorNotice } from "./components/ui/ErrorNotice";
 import { CollectionsView } from "./features/collections/CollectionsView";
+import { BoardView } from "./features/dashboard/BoardView";
 import { LibraryView } from "./features/dashboard/LibraryView";
 import { SettingsView } from "./features/settings/SettingsView";
+import { useCodeTheme } from "./hooks/use-code-theme";
 import { isSection } from "./sections";
 import { backend } from "./services/backend";
 import { useAppStore } from "./stores/app-store";
@@ -14,6 +16,7 @@ export function App() {
   const section = useAppStore((state) => state.section);
   const appError = useAppStore((state) => state.error);
   const historyError = useHistoryStore((state) => state.error);
+  useCodeTheme(useAppStore((state) => state.settings?.codeTheme));
   const error = appError ?? historyError;
 
   useEffect(() => {
@@ -58,7 +61,7 @@ export function App() {
         <LimitNotice />
         {error && <ErrorNotice message={error} onDismiss={dismissErrors} />}
         <div key={section} className="section-enter min-h-0 flex-1 overflow-y-auto">
-          {section === "settings" ? <SettingsView /> : section === "collections" ? <CollectionsView /> : <LibraryView section={section} />}
+          {section === "settings" ? <SettingsView /> : section === "collections" ? <CollectionsView /> : section === "all" ? <BoardView /> : <LibraryView section={section} />}
         </div>
       </main>
     </div>
@@ -74,7 +77,7 @@ function LimitNotice() {
   const what = isOver(overview.removable, features.historyItems)
     ? `more than the ${features.historyItems.toLocaleString()} items`
     : isOver(overview.removableImages, features.images)
-      ? `more than the ${features.images} images`
+      ? `more than the ${features.images} media items`
       : null;
   if (!what) return null;
   return (
