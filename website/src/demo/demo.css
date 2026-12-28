@@ -1,0 +1,7 @@
+@import "../../../src/styles.css";
+@source "../../../src";
+
+/* The page around the demo paints and blurs what is behind the glass. */
+html {
+  background: transparent;
+}

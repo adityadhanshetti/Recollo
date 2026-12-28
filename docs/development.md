@@ -44,3 +44,7 @@ from `npm run tauri build -- --debug --no-bundle`, and need Python 3.
 | `app.mjs` | The dashboard, collections, exclusions, restart and restore |
 | `network.ps1` | That no process of the release build connects to another computer |
 | `installer.ps1` | Install, upgrade and uninstall. Needs two installers with different versions |
+
+## Website
+
+The product page is a project of its own in [`website`](../website/README.md). Its demo runs the interface from `src`.

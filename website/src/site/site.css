@@ -1,0 +1,126 @@
+@import "tailwindcss" source(none);
+@source "..";
+@import "@fontsource-variable/instrument-sans/wdth.css";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* The colors of the bird in the logo at dusk: a wing that is nearly black, moss, and the amber slip. */
+@theme {
+  --color-*: initial;
+  --color-night: #0b100d;
+  --color-wing: #121915;
+  --color-perch: #1b241e;
+  --color-bone: #eef1ea;
+  --color-lichen: #b6beb0;
+  --color-stone: #8d978a;
+  --color-moss: #b7c9a4;
+  --color-slip: #e9a75c;
+  --color-paper: #f4f1e7;
+  --color-ink: #1c231a;
+  --color-bark: #545c4e;
+  --color-white: #fff;
+  --color-black: #000;
+  --font-sans: "Instrument Sans Variable", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", Consolas, monospace;
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: var(--ease-settle);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 88px;
+    background: var(--color-night);
+    color-scheme: dark;
+  }
+
+  body {
+    overflow-x: clip;
+    color: var(--color-bone);
+    font-size: 17px;
+    line-height: 28px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--color-slip); color: var(--color-ink); }
+
+  :focus-visible {
+    outline: 2px solid var(--color-slip);
+    outline-offset: 3px;
+  }
+}
+
+/* Large headlines use the narrow cut of the app's own typeface. */
+@utility display {
+  font-stretch: 82%;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+}
+
+@utility wrap {
+  width: min(100% - 40px, 1240px);
+  margin-inline: auto;
+}
+
+@utility hairline {
+  border-color: rgb(238 241 234 / 0.1);
+}
+
+/* Adapted from MicroKit's magnetic fill button (MIT). The fill is the amber slip sliding up. */
+.fill-button {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  align-items: center;
+  gap: 10px;
+  border-radius: 10px;
+  background: var(--color-bone);
+  color: var(--color-ink);
+  font-weight: 500;
+  white-space: nowrap;
+  transform: translate(var(--magnetic-x, 0), var(--magnetic-y, 0));
+  transition: transform 220ms var(--ease-settle);
+}
+.fill-button > * { position: relative; }
+.fill-button::before {
+  position: absolute;
+  inset: 0;
+  background: var(--color-slip);
+  content: "";
+  transform: translateY(101%);
+  transition: transform 380ms var(--ease-settle);
+}
+.fill-button:is(:hover, :focus-visible)::before { transform: none; }
+.on-paper .fill-button:not(:hover, :focus-visible) { background: var(--color-ink); color: var(--color-paper); }
+.on-paper .fill-button { transition: transform 220ms var(--ease-settle), color 200ms; }
+.fill-button:active { transform: scale(0.98); }
+
+.key {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 0.36em;
+  background: var(--color-paper);
+  box-shadow: 0 0.14em 0 #b3b09f;
+  color: var(--color-ink);
+  font-weight: 500;
+  transition: transform 120ms var(--ease-settle), box-shadow 120ms var(--ease-settle);
+}
+.key[data-down="true"], button:active > .key {
+  box-shadow: 0 0.03em 0 #b3b09f;
+  transform: translateY(0.11em);
+}
+
+.glass-popup {
+  background: rgb(16 19 17 / 0.68);
+  backdrop-filter: blur(34px) saturate(1.4);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 40px 100px rgb(0 0 0 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill-button, .fill-button::before { transition: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
