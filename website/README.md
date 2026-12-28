@@ -14,3 +14,7 @@ The build is in `website/dist`. It holds only static files with relative address
 - **The videos and photos** in `public/media` are recordings of that interface. With `npm run dev` running and ffmpeg installed, `npm run film` makes them again. The scenes are in `src/film/main.tsx`.
 - **Versions, links, the checksum and shortcuts** are in `src/site/facts.ts`. Change them there after a release.
 - The page loads nothing from other sites. Keep it that way when adding a component: some load fonts from Google.
+
+## Vercel
+
+Import the repository and set **Root Directory** to `website`. Leave "Include source files outside of the Root Directory" on, because the demo uses `../src`. `vercel.json` sets the rest.

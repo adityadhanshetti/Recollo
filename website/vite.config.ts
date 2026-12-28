@@ -12,8 +12,15 @@ const demoBackend: Plugin = {
   resolveId: (source) => (/(^|\/)services\/backend$/.test(source) || source === "./backend" ? here("./src/demo/backend.ts") : null),
 };
 
+/** Link previews need a full address. Vercel gives the site's own at build time; elsewhere, set SITE_URL. */
+const site = process.env.SITE_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL && `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+const shareAddress: Plugin = {
+  name: "recollo-share-address",
+  transformIndexHtml: (html) => (site ? html.replace('content="./media/share.jpg"', `content="${new URL("/media/share.jpg", site)}"`) : html),
+};
+
 export default defineConfig({
-  plugins: [demoBackend, react(), tailwindcss()],
+  plugins: [demoBackend, shareAddress, react(), tailwindcss()],
   // Relative addresses work on a domain of its own and under a path such as GitHub Pages.
   base: "./",
   server: { port: 4180, strictPort: true, fs: { allow: [here("..")] } },
