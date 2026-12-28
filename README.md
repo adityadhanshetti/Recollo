@@ -1,87 +1,119 @@
+<div align="center">
+
+<img src="docs/images/logo.png" width="96" height="96" alt="Recollo logo: a magpie with a slip in its beak">
+
 # Recollo
 
-An offline clipboard manager for Windows 10 and 11, built with Tauri 2, Rust, React and SQLite.
+**Everything you copied, one shortcut away**
 
-- Saves text, code, links, colors, media and file references as you copy them, in a local database
-- Shows one column for each type, and each type has its own look
-- `Alt+V` opens a popup in any program: type to search, `Enter` pastes
-- Pins, collections and saved snippets stay when older history is cleaned up
-- Skips copies that a program marks as private, excluded programs, and common API key formats
-- Frosted glass windows on Windows 11, solid ones on Windows 10 or with transparency effects turned off
-- Makes no network connections. See [Privacy and data](docs/privacy.md)
+An offline clipboard manager for Windows. Press `Alt+V` in any program, find what you copied, press `Enter`.
 
-## Install
+**[Download Recollo 0.3.0 for Windows](https://github.com/adityadhanshetti/Recollo/releases/download/v0.3.0/Recollo_0.3.0_x64-setup.exe)**
 
-Run `Recollo_0.3.0_x64-setup.exe`. It needs no admin rights. The file is not code signed, so Windows SmartScreen may
-warn about it. Windows 11 includes the WebView2 Runtime that Recollo draws its window with. On a Windows 10 computer
-without it, the installer downloads it from Microsoft, which is the only step that needs the internet.
+[All versions](#download) · [Features](#features) · [Shortcuts](#shortcuts) · [Privacy](#privacy)
 
-## Popup keys
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/popup-dark.png">
+  <img src="docs/images/popup-light.png" alt="The Recollo popup with columns for history, text, code, links, files, media and colors">
+</picture>
+
+## Features
+
+- **Tell copies apart at a glance.** Text, code, links, files, media and colors each have their own column and look.
+- **Paste from anywhere.** The popup opens over the program you are in and pastes straight into it.
+- **Search as you type.** Find text, addresses and file names in your history.
+- **See it before you paste.** Hold `Alt` for the whole item: highlighted code, every picture of a copy, or a color in
+  other notations.
+- **Keep what matters.** Pin items, group them in collections and save your own snippets.
+- **Clean links.** Tracking parts such as `utm_source` are left out when you paste a link from Recollo.
+- **At home on Windows 11.** Frosted glass windows in light and dark.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/preview-dark.png">
+  <img src="docs/images/preview-light.png" alt="The popup while Alt is held, showing a whole SQL query">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/window-dark.png">
+  <img src="docs/images/window-light.png" alt="The Recollo window with the whole history in columns">
+</picture>
+
+## Download
+
+| Version | Released | What is new | Size | Installer |
+| --- | --- | --- | --- | --- |
+| **0.3.0** (latest) | 29 Dec 2026 | Frosted glass windows and the magpie logo | 4.3 MB | [Download](https://github.com/adityadhanshetti/Recollo/releases/download/v0.3.0/Recollo_0.3.0_x64-setup.exe) |
+| 0.2.0 | 29 Dec 2026 | A column for each type, hold to preview, video and sound, link cleaning | 4.2 MB | [Download](https://github.com/adityadhanshetti/Recollo/releases/download/v0.2.0/Recollo_0.2.0_x64-setup.exe) |
+| 0.1.2 | 29 Dec 2026 | Every picture and file of a copy is shown | 4.2 MB | [Download](https://github.com/adityadhanshetti/Recollo/releases/download/v0.1.2/Recollo_0.1.2_x64-setup.exe) |
+| 0.1.1 | 29 Dec 2026 | Copied picture files appear with the images | 4.2 MB | [Download](https://github.com/adityadhanshetti/Recollo/releases/download/v0.1.1/Recollo_0.1.1_x64-setup.exe) |
+| 0.1.0 | 28 Dec 2026 | First version | 3.8 MB | [Download](https://github.com/adityadhanshetti/Recollo/releases/download/v0.1.0/Recollo_0.1.0_x64-setup.exe) |
+
+For 64-bit Windows 11 and Windows 10. Recollo was tested on Windows 11 only. Release notes are on the
+[releases page](https://github.com/adityadhanshetti/Recollo/releases).
+
+### Install
+
+1. Download the installer and open it. It needs no admin rights.
+2. Windows may show "Windows protected your PC", because the installer is not code signed. Choose **More info**, then
+   **Run anyway**.
+3. Open Recollo from the Start menu, copy something, and press `Alt+V`.
+
+To update, quit Recollo from the tray icon and run the newer installer. Your history stays. On a Windows 10 computer
+without Microsoft's WebView2 Runtime, the installer downloads it, which is the only step that needs the internet.
+
+<details>
+<summary>Check your download (SHA-256)</summary>
+
+```text
+a8b88781acebda20de9f80718cce11185ad64fa6003da7a75530c2aabb25548f  Recollo_0.3.0_x64-setup.exe
+ab93cb76cca5ea9ec68ff866619029ce9b8f95e284df87d0ee7551798512bd5f  Recollo_0.2.0_x64-setup.exe
+4416f9417e439e0b354f8a9575c5c29d2fcfb3373adcd922956921c5c7415d0f  Recollo_0.1.2_x64-setup.exe
+ea6583fab0a89710cdb739cada2e41359be0882f765e5eb0fe5ac28360808e0d  Recollo_0.1.1_x64-setup.exe
+eadfda1d250428b7261b7ae4a694864d6d6c09c3a4e2ad9c30fbbf96533d28ef  Recollo_0.1.0_x64-setup.exe
+```
+
+Compare with `Get-FileHash .\Recollo_0.3.0_x64-setup.exe` in PowerShell.
+
+</details>
+
+## Shortcuts
 
 | Key | Action |
 | --- | --- |
-| `Alt+V` | Open or close. Change it in Settings |
-| `Up`, `Down`, `Page Up`, `Page Down` | Move in a column |
-| `Left`, `Right` | Move between columns, or between items in a grid |
+| `Alt+V` | Open or close the popup. You can change it in Settings |
+| Arrow keys | Move between items and columns |
+| `Tab`, `Shift+Tab` | Go to the next or previous column |
 | `Enter` | Paste into the program you came from |
 | `Shift+Enter` | Paste without formatting. Files paste as paths |
-| `Tab`, `Shift+Tab` | Go to the top of the next or previous column |
 | Hold `Alt` | Show the whole item |
-| `Ctrl+H` | Show or hide the History column |
 | `Ctrl+P` | Pin or unpin |
 | `Delete` | Delete, when the cursor is at the end of the search |
+| `Ctrl+H` | Show or hide the History column |
 | `Escape` | Close |
-
-Drag an edge of the popup to resize it. It keeps that size.
 
 Windows does not let a normal program type into one that runs as administrator. Recollo then copies the item and asks
 you to press `Ctrl+V`.
 
-## Develop
+## Privacy
 
-You need Node.js 24, Rust stable (`x86_64-pc-windows-msvc`) and Visual Studio Build Tools 2022 with the MSVC x64 tools
-and a Windows 11 SDK.
+- Your history stays on your computer. Recollo has no account, no cloud and no telemetry.
+- Copies that a program marks as private are skipped. So are common password managers, programs and sites you exclude,
+  and API keys in well-known formats.
+- You can pause saving at any time, and choose how long and how much to keep.
 
-```powershell
-npm ci
-npm run tauri dev
-```
+**Your history is not encrypted, and Recollo cannot recognize passwords.** Anyone who can open your Windows account can
+read it. [Privacy and data](docs/privacy.md) says what is stored, where, and how to remove it.
 
-Debug builds read two variables: `RECOLLO_DATA_DIR` keeps development data apart from your own, and
-`RECOLLO_EDITION=pro` switches the edition. Release builds are Free unless `RECOLLO_BUILD_EDITION=pro` is set while
-building.
+## Limits
 
-```powershell
-npm run tauri build
-```
+Recollo keeps up to 100 items, 25 media items, 25 pins and 3 collections. Pinned items and items in collections stay
+when older history is cleaned up.
 
-This writes the installer to `src-tauri/target/release/bundle/nsis/`.
+## More
 
-## Test
-
-```powershell
-npm run typecheck
-npm test
-cargo test --manifest-path src-tauri/Cargo.toml
-cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
-```
-
-The scripts in `tests/windows` drive the real program with real copies and keys. Quit Recollo first and leave the
-keyboard alone while they run. They put your clipboard back afterwards. All except the last two use the debug build,
-from `npm run tauri build -- --debug --no-bundle`, and need Python 3.
-
-| Script | Checks |
-| --- | --- |
-| `engine.py` | Capture, duplicates, contention, size limits, crash and shutdown |
-| `media.py` | Images and files, also from other Windows programs |
-| `popup.py` | Shortcut, focus, resizing and pasting into another window |
-| `app.mjs` | The dashboard, collections, exclusions, restart and restore |
-| `network.ps1` | That no process of the release build connects to another computer |
-| `installer.ps1` | Install, upgrade and uninstall. Needs two installers with different versions |
-
-## Documentation
-
+- [Build Recollo yourself](docs/development.md)
 - [Architecture](docs/architecture.md)
-- [Privacy and data](docs/privacy.md)
 - [Test results and open points](docs/release-status.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md)
