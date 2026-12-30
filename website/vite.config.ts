@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { countDownloads } from "./api/downloads";
 import { defineConfig, type Plugin } from "vite";
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -21,6 +22,8 @@ const shareAddress: Plugin = {
 
 export default defineConfig({
   plugins: [demoBackend, shareAddress, react(), tailwindcss()],
+  // The number to show until the current one arrives, or where there is no /api, as in development.
+  define: { __DOWNLOADS__: JSON.stringify(await countDownloads().catch(() => null)) },
   // Relative addresses work on a domain of its own and under a path such as GitHub Pages.
   base: "./",
   server: { port: 4180, strictPort: true, fs: { allow: [here("..")] } },

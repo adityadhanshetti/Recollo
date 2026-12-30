@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ArrowDownToLine, Check, Copy, Plus } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { announceCopy } from "./collect";
+import { DownloadCount } from "./DownloadCount";
 import { checksum, latest, releasesPage, versions } from "./facts";
 import { DownloadButton, Rise } from "./parts";
 
@@ -29,6 +30,7 @@ export function Download() {
             <h2 className="display text-5xl md:text-7xl">Take it home</h2>
             <p className="mt-6 max-w-[28rem] text-bark">Recollo {latest.version} for 64-bit Windows, {latest.size}. The download starts right away from GitHub.</p>
             <div className="on-paper mt-8"><DownloadButton>Download Recollo {latest.version}</DownloadButton></div>
+            <DownloadCount className="mt-5" />
             <Checksum />
           </Rise>
           <ol>

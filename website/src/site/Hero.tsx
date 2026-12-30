@@ -2,6 +2,7 @@ import { motion } from "motion/react";
 import { lazy, Suspense } from "react";
 import SplitText from "@/bits/SplitText";
 import { Desk } from "./Desk";
+import { DownloadCount } from "./DownloadCount";
 import { latest } from "./facts";
 import { DownloadButton } from "./parts";
 
@@ -28,7 +29,8 @@ export function Hero() {
             <DownloadButton />
             <a href="#film" className="font-medium underline decoration-slip decoration-2 underline-offset-[6px] transition-colors hover:text-slip">Watch it work</a>
           </div>
-          <p className="mt-6 text-sm text-stone">Version {latest.version}, {latest.size}, for 64-bit Windows 11 and 10</p>
+          <DownloadCount className="mt-6 text-bone" />
+          <p className="mt-3 text-sm text-stone">Version {latest.version}, {latest.size}, for 64-bit Windows 11 and 10</p>
         </motion.div>
       </div>
       <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.55 }} className="wrap mt-14 md:mt-16">
